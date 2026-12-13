@@ -185,7 +185,10 @@ function CookbookPage() {
 
     return (
         <div className="container mx-auto px-4 py-8">
-            <h1 className="text-4xl font-bold my-8">Kokeboka - Vil du legge til noe nytt? Kontakt Index!</h1>
+            <h1 className="text-4xl font-bold my-8">Kokeboka</h1>
+            <p className="text-muted-foreground">
+                Vil du legge til noe nytt? Kontakt Index!
+            </p>
             <div className=" grid w-full gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
                 <Card size="sm" className="h-fit">
                     <CardContent>
