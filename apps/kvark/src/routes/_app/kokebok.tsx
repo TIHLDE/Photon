@@ -31,8 +31,8 @@ import {
 } from "@tihlde/ui/ui/table";
 import {
     ArrowDown,
-    ArrowUpDown,
     ArrowUp,
+    ArrowUpDown,
     ChevronRight,
     FileText,
     Folder,
@@ -42,6 +42,8 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { authQueryOptions } from "#/api/auth";
+import { getUserProfileQuery } from "#/api/queries/user";
 import {
     CookbookCourses,
     CookbookGradeLabels,
@@ -50,8 +52,6 @@ import {
     StudyTranslation,
     type CookbookEntry,
 } from "#/data/cookbook";
-import { authQueryOptions } from "#/api/auth";
-import { getUserProfileQuery } from "#/api/queries/user";
 
 export const Route = createFileRoute("/_app/kokebok")({
     async loader(ctx) {
@@ -185,7 +185,7 @@ function CookbookPage() {
 
     return (
         <div className="container mx-auto px-4 py-8">
-            <h1 className="text-4xl font-bold my-8">Kokeboka</h1>
+            <h1 className="text-4xl font-bold my-8">Kokeboka - Vil du legge til noe nytt? Kontakt Index!</h1>
             <div className=" grid w-full gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
                 <Card size="sm" className="h-fit">
                     <CardContent>
