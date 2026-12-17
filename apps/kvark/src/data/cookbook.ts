@@ -308,7 +308,15 @@ export const StudyCookbook = {
                 .url(assetPublicUrl("cookbook/dcst2002-webutvikling-zip"))
                 .build(),
         ],
-        "3": [],
+        "3": [
+            file("Eksamen hjelpeark 2026", "idatt2101", "Karl Sunnanaa")
+                .url(
+                    assetPublicUrl(
+                        "uploads/2026/12/dd3de95a-2ec5-409b-9034-fca58fe9684e_IDATT2101_hjelpeark_2026.pdf",
+                    ),
+                )
+                .build(),
+        ],
     },
     digtrans: {
         "4": [],
