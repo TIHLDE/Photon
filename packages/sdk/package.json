@@ -1,16 +1,13 @@
 {
     "name": "@tihlde/sdk",
     "version": "0.0.5",
+    "private": true,
     "description": "TypeScript SDK for the Photon API",
     "license": "MIT",
     "repository": {
         "type": "git",
         "url": "https://github.com/TIHLDE/Photon"
     },
-    "files": [
-        "dist",
-        "src/**/*"
-    ],
     "type": "module",
     "types": "./dist/index.d.mts",
     "exports": {
@@ -18,21 +15,11 @@
         "./types": "./src/types.ts",
         "./*": "./*"
     },
-    "publishConfig": {
-        "exports": {
-            ".": "./dist/index.mjs",
-            "./types": "./dist/types.mjs",
-            "./*": "./*"
-        },
-        "access": "public",
-        "provenance": true
-    },
     "scripts": {
         "build": "tsdown",
         "dev": "tsdown --watch",
         "codegen": "bun scripts/generate-openapi.ts",
-        "typecheck": "tsc --noEmit",
-        "postinstall": "node scripts/postinstall.mjs || true"
+        "typecheck": "tsc --noEmit"
     },
     "dependencies": {
         "@photon/api": "workspace:*"
@@ -43,7 +30,7 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "openapi-typescript": "^7.13.0",
-        "ts-morph": "^28.0.0",
+        "ts-morph": "^29.1.1",
         "tsdown": "catalog:",
         "typescript": "^5.9.0"
     }
