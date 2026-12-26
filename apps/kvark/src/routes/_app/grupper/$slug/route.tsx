@@ -257,7 +257,8 @@ function GroupDetail() {
                   ? "request"
                   : null;
 
-    // API-et krever det samme for å gi en bot som for å lese dem.
+    // API-et krever det samme for å gi en bot som for å lese alle gruppens
+    // bøter.
     const canGiveFine = canViewFines && !isArchived;
 
     const showRestore = canArchive && isArchived;

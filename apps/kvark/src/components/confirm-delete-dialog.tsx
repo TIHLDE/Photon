@@ -11,60 +11,57 @@ import {
     AlertDialogTrigger,
 } from "@tihlde/ui/ui/alert-dialog";
 import { Input } from "@tihlde/ui/ui/input";
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
+import {
+    useEffect,
+    useRef,
+    useState,
+    type ReactElement,
+    type ReactNode,
+} from "react";
 
-type ConfirmDeleteDialogProps = ConfirmDeleteContentProps &
-    (
-        | {
-              trigger: ReactElement;
-              open?: never;
-              onOpenChange?: never;
-          }
-        | {
-              trigger?: never;
-              open: boolean;
-              onOpenChange: (open: boolean) => void;
-          }
-    );
-
-type ConfirmDeleteContentProps = {
+type ConfirmDeleteDialogProps = {
     title: ReactNode;
     description: ReactNode;
     confirmLabel: string;
     onConfirm: () => void;
     isPending?: boolean;
     confirmationPhrase?: string;
-};
+} & (
+    | {
+          trigger: ReactElement;
+          open?: never;
+          onOpenChange?: never;
+      }
+    | {
+          trigger?: never;
+          open: boolean;
+          onOpenChange: (open: boolean) => void;
+      }
+);
 
 export function ConfirmDeleteDialog({
     trigger,
     open,
     onOpenChange,
-    ...content
-}: ConfirmDeleteDialogProps) {
-    return (
-        <AlertDialog open={open} onOpenChange={onOpenChange}>
-            {trigger && <AlertDialogTrigger render={trigger} />}
-            <AlertDialogContent>
-                <ConfirmDeleteContent
-                    {...content}
-                    closeOnConfirm={Boolean(trigger)}
-                />
-            </AlertDialogContent>
-        </AlertDialog>
-    );
-}
-
-function ConfirmDeleteContent({
     title,
     description,
     confirmLabel,
     onConfirm,
     isPending = false,
     confirmationPhrase,
-    closeOnConfirm,
-}: ConfirmDeleteContentProps & { closeOnConfirm: boolean }) {
+}: ConfirmDeleteDialogProps) {
     const [confirmation, setConfirmation] = useState("");
+
+    // Frasen må tømmes idet lukkingen starter: knappen kan fortsatt trykkes
+    // mens dialogen animeres ut.
+    useEffect(() => {
+        if (!open) setConfirmation("");
+    }, [open]);
+
+    function handleOpenChange(next: boolean) {
+        if (!next) setConfirmation("");
+        onOpenChange?.(next);
+    }
 
     const isConfirmationValid =
         !confirmationPhrase || confirmation === confirmationPhrase;
@@ -85,44 +82,49 @@ function ConfirmDeleteContent({
     );
 
     return (
-        <>
-            <AlertDialogHeader>
-                <AlertDialogTitle>{title}</AlertDialogTitle>
-                <AlertDialogDescription>{description}</AlertDialogDescription>
-            </AlertDialogHeader>
-            {confirmationPhrase ? (
-                <div className="flex flex-col gap-2">
-                    <p className="text-sm font-medium">
-                        Skriv:{" "}
-                        <span className="rounded bg-muted px-1 py-0.5 font-mono">
-                            {confirmationPhrase}
-                        </span>
-                    </p>
-                    <Input
-                        value={confirmation}
-                        onChange={(event) =>
-                            setConfirmation(event.target.value)
-                        }
-                        placeholder="Skriv inn teksten over"
-                        aria-label="Bekreft handling"
-                        autoComplete="off"
-                    />
-                </div>
-            ) : null}
-            <AlertDialogFooter>
-                <AlertDialogCancel variant="outline" size="default">
-                    Avbryt
-                </AlertDialogCancel>
-                {closeOnConfirm ? (
-                    <AlertDialogClose
-                        disabled={isPending || !isConfirmationValid}
-                        render={action}
-                    />
-                ) : (
-                    action
-                )}
-            </AlertDialogFooter>
-        </>
+        <AlertDialog open={open} onOpenChange={handleOpenChange}>
+            {trigger && <AlertDialogTrigger render={trigger} />}
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>{title}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        {description}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                {confirmationPhrase ? (
+                    <div className="flex flex-col gap-2">
+                        <p className="text-sm font-medium">
+                            Skriv:{" "}
+                            <span className="rounded bg-muted px-1 py-0.5 font-mono">
+                                {confirmationPhrase}
+                            </span>
+                        </p>
+                        <Input
+                            value={confirmation}
+                            onChange={(event) =>
+                                setConfirmation(event.target.value)
+                            }
+                            placeholder="Skriv inn teksten over"
+                            aria-label="Bekreft handling"
+                            autoComplete="off"
+                        />
+                    </div>
+                ) : null}
+                <AlertDialogFooter>
+                    <AlertDialogCancel variant="outline" size="default">
+                        Avbryt
+                    </AlertDialogCancel>
+                    {trigger ? (
+                        <AlertDialogClose
+                            disabled={isPending || !isConfirmationValid}
+                            render={action}
+                        />
+                    ) : (
+                        action
+                    )}
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }
 
