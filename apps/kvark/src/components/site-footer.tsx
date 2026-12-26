@@ -1,6 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Separator } from "@tihlde/ui/ui/separator";
-import { Facebook, Instagram, Linkedin } from "lucide-react";
+
+import {
+    FacebookIcon,
+    InstagramIcon,
+    LinkedinIcon,
+} from "#/components/icons/brands";
 
 export function SiteFooter() {
     return (
@@ -64,7 +69,7 @@ export function SiteFooter() {
                         rel="noopener noreferrer"
                         aria-label="Facebook"
                     >
-                        <Facebook className="size-5" />
+                        <FacebookIcon className="size-5" />
                     </a>
                     <a
                         href="https://www.instagram.com/tihlde"
@@ -72,7 +77,7 @@ export function SiteFooter() {
                         rel="noopener noreferrer"
                         aria-label="Instagram"
                     >
-                        <Instagram className="size-5" />
+                        <InstagramIcon className="size-5" />
                     </a>
                     <a
                         href="https://www.linkedin.com/company/tihlde"
@@ -80,7 +85,7 @@ export function SiteFooter() {
                         rel="noopener noreferrer"
                         aria-label="LinkedIn"
                     >
-                        <Linkedin className="size-5" />
+                        <LinkedinIcon className="size-5" />
                     </a>
                 </div>
             </div>

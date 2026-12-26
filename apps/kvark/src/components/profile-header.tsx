@@ -1,5 +1,5 @@
 import { Badge } from "@tihlde/ui/ui/badge";
-import { Github, GraduationCap, Linkedin, Mail } from "lucide-react";
+import { GraduationCap, Mail } from "lucide-react";
 import type { ReactNode } from "react";
 
 import {
@@ -10,6 +10,7 @@ import {
     DetailHeaderContent,
     DetailHeaderTitle,
 } from "#/components/detail-layout";
+import { GithubIcon, LinkedinIcon } from "#/components/icons/brands";
 
 export type ProfileLink = {
     kind: "github" | "linkedin";
@@ -72,7 +73,11 @@ export function ProfileHeader({ user, actions }: ProfileHeaderProps) {
                                 ) : undefined
                             }
                         >
-                            {link.kind === "github" ? <Github /> : <Linkedin />}
+                            {link.kind === "github" ? (
+                                <GithubIcon />
+                            ) : (
+                                <LinkedinIcon />
+                            )}
                             {link.label}
                         </Badge>
                     ))}

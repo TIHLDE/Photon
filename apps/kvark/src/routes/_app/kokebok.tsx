@@ -36,7 +36,6 @@ import {
     ChevronRight,
     FileText,
     Folder,
-    Github,
     LinkIcon,
     ShieldCheck,
 } from "lucide-react";
@@ -44,6 +43,7 @@ import { useMemo, useState } from "react";
 
 import { authQueryOptions } from "#/api/auth";
 import { getUserProfileQuery } from "#/api/queries/user";
+import { GithubIcon } from "#/components/icons/brands";
 import {
     CookbookCourses,
     CookbookGradeLabels,
@@ -492,7 +492,7 @@ function getEntriesForGrade(study: StudyId, grade: GradeId) {
 
 function ResourceIcon({ type }: { type: CookbookEntry["type"] }) {
     if (type === "github") {
-        return <Github className="size-4" />;
+        return <GithubIcon className="size-4" />;
     }
 
     if (type === "link") {

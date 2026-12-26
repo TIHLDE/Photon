@@ -1,6 +1,6 @@
 import { Badge } from "@tihlde/ui/ui/badge";
-import { Github, Linkedin } from "lucide-react";
 
+import { GithubIcon, LinkedinIcon } from "#/components/icons/brands";
 import type { ProfileLink } from "#/components/profile-header";
 
 type ProfileLinksSectionProps = {
@@ -29,7 +29,11 @@ export function ProfileLinksSection({ links }: ProfileLinksSectionProps) {
                             ) : undefined
                         }
                     >
-                        {link.kind === "github" ? <Github /> : <Linkedin />}
+                        {link.kind === "github" ? (
+                            <GithubIcon />
+                        ) : (
+                            <LinkedinIcon />
+                        )}
                         {link.label}
                     </Badge>
                 ))}

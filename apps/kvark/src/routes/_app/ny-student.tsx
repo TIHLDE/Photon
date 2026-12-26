@@ -3,7 +3,7 @@ import { CatchBoundary, Link, createFileRoute } from "@tanstack/react-router";
 import { Button } from "@tihlde/ui/ui/button";
 import { Card, CardContent } from "@tihlde/ui/ui/card";
 import { Skeleton } from "@tihlde/ui/ui/skeleton";
-import { ArrowRight, AtSign, Facebook, Instagram, Users2 } from "lucide-react";
+import { ArrowRight, AtSign, Users2 } from "lucide-react";
 import { Suspense, useMemo } from "react";
 
 import { authQueryOptions } from "#/api/auth";
@@ -14,6 +14,7 @@ import {
     GroupAdmissionLinkCard,
 } from "#/components/group-admission-card";
 import { HeroSectionBackground } from "#/components/hero-section";
+import { FacebookIcon, InstagramIcon } from "#/components/icons/brands";
 
 import { assetImageProps } from "#/lib/assets";
 
@@ -34,12 +35,12 @@ const CONTACTS = [
         href: "mailto:fadderkom@tihlde.org",
     },
     {
-        icon: Instagram,
+        icon: InstagramIcon,
         label: "@tihlde",
         href: "https://www.instagram.com/tihlde/",
     },
     {
-        icon: Facebook,
+        icon: FacebookIcon,
         label: "TIHLDE",
         href: "https://www.facebook.com/tihlde/",
     },
