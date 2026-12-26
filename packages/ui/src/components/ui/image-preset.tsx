@@ -88,15 +88,12 @@ export function getImagePreset(name: ImagePresetName): ImagePresetDefinition {
     return IMAGE_PRESETS[name];
 }
 
-export interface ImagePresetFrameProps extends Omit<
-    React.ComponentProps<"img">,
-    "children"
-> {
+export interface ImagePresetFrameProps extends React.ComponentProps<"img"> {
     preset: ImagePresetName;
     /** Rendered instead of the image when there is no `src`. */
     fallback?: React.ReactNode;
     /** Overlaid on top of the image, e.g. a "replace" button. */
-    overlay?: React.ReactNode;
+    children?: React.ReactNode;
     containerClassName?: string;
 }
 
@@ -112,7 +109,7 @@ export function ImagePresetFrame({
     src,
     alt = "",
     fallback,
-    overlay,
+    children,
     className,
     containerClassName,
     ...rest
@@ -150,7 +147,7 @@ export function ImagePresetFrame({
                     {fallback}
                 </div>
             )}
-            {overlay}
+            {children}
         </div>
     );
 }

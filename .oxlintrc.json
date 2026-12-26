@@ -3,7 +3,7 @@
     "categories": {},
     "jsPlugins": ["./packages/oxlint-plugin/src/index.ts"],
     "rules": {
-        "photon/no-multiple-jsx-props": "warn"
+        "photon/no-multiple-jsx-props": "error"
     },
     "settings": {
         "jsx-a11y": {

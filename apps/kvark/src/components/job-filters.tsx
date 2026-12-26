@@ -3,7 +3,11 @@ import { useMemo } from "react";
 
 import { FilterCheckboxOption } from "#/components/filter-checkbox-option";
 import { type FilterPill } from "#/components/filter-pill-row";
-import { FilterShell } from "#/components/filter-shell";
+import {
+    FilterShell,
+    FilterShellFields,
+    FilterShellSearch,
+} from "#/components/filter-shell";
 import { truncateLabel } from "#/lib/utils";
 
 export type JobType = "sommerjobb" | "deltid" | "fulltid" | "annet";
@@ -77,8 +81,8 @@ export function JobFilters({
     }, [value, classLevelOptions, jobTypeOptions, onChange]);
 
     return (
-        <FilterShell
-            searchSlot={
+        <FilterShell>
+            <FilterShellSearch>
                 <Input
                     placeholder="Søk etter tittel, firma..."
                     value={value.query}
@@ -86,8 +90,11 @@ export function JobFilters({
                         onChange({ ...value, query: e.target.value })
                     }
                 />
-            }
-            fieldsSlot={
+            </FilterShellSearch>
+            <FilterShellFields
+                pills={pills}
+                onClearAll={() => onChange(DEFAULT_JOB_FILTERS)}
+            >
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2">
                         <span className="text-sm">Klassetrinn</span>
@@ -126,9 +133,7 @@ export function JobFilters({
                         </div>
                     </div>
                 </div>
-            }
-            pills={pills}
-            onClearAll={() => onChange(DEFAULT_JOB_FILTERS)}
-        />
+            </FilterShellFields>
+        </FilterShell>
     );
 }

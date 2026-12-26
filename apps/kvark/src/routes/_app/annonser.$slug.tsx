@@ -26,7 +26,13 @@ import { useCanActOnResource } from "#/hooks/use-permission";
 import { DetailField } from "#/components/detail-field";
 import { DetailHero } from "#/components/detail-hero";
 import { DetailIdentity } from "#/components/detail-identity";
-import { DetailPage } from "#/components/detail-page";
+import {
+    DetailPage,
+    DetailPageBody,
+    DetailPageColumns,
+    DetailPageHeader,
+    DetailPageSidebar,
+} from "#/components/detail-page";
 import { DetailsCard } from "#/components/details-card";
 import { IconActionButton } from "#/components/icon-action-button";
 import { ShareButton } from "#/components/share-button";
@@ -57,22 +63,20 @@ function JobDetailPage() {
         job.link || (job.email ? `mailto:${job.email}` : undefined);
 
     return (
-        <DetailPage
-            back={
-                <div>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        render={<Link to="/annonser" />}
-                    >
-                        <ArrowLeft />
-                        Alle stillinger
-                    </Button>
-                </div>
-            }
-            hero={<DetailHero imageUrl={job.imageUrl || undefined} />}
-            header={
-                <>
+        <DetailPage>
+            <div>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    render={<Link to="/annonser" />}
+                >
+                    <ArrowLeft />
+                    Alle stillinger
+                </Button>
+            </div>
+            <DetailHero imageUrl={job.imageUrl || undefined} />
+            <DetailPageColumns>
+                <DetailPageHeader>
                     <div className="flex items-center justify-between gap-2">
                         <DetailIdentity name={job.company} />
                         <div className="flex items-center gap-1">
@@ -96,10 +100,8 @@ function JobDetailPage() {
                         icon={CalendarDays}
                         value={`Publisert ${formatJobDate(job.createdAt)}`}
                     />
-                </>
-            }
-            sidebar={
-                <>
+                </DetailPageHeader>
+                <DetailPageSidebar>
                     <Card>
                         <CardHeader>
                             <CardTitle>Søk på stillingen</CardTitle>
@@ -157,14 +159,12 @@ function JobDetailPage() {
                             />,
                         ]}
                     />
-                </>
-            }
-            body={
-                <>
+                </DetailPageSidebar>
+                <DetailPageBody>
                     <Separator />
                     <MarkdownView registry={richRegistry} source={job.body} />
-                </>
-            }
-        />
+                </DetailPageBody>
+            </DetailPageColumns>
+        </DetailPage>
     );
 }
