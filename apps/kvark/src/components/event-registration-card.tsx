@@ -80,10 +80,6 @@ export function EventRegistrationCardTimeline(
     if (points.length < 2) return null;
 
     return (
-        // Samme oppsett på alle skjermstørrelser: første punkt helt til
-        // venstre, siste helt til høyre og en strek imellom. Punktene har
-        // `min-w-0` så teksten bryter i stedet for å presse kortet — og
-        // dermed hele sida — ut av skjermen når det er tre punkter på mobil.
         <div className="flex items-center gap-2 text-sm sm:gap-3">
             {points.map((point, i) => (
                 <Fragment key={point.label}>
@@ -177,7 +173,6 @@ export function EventRegistrationCardNotOpen({
 }
 
 type EventRegistrationCardOpenProps = {
-    /** Noe medlemmet må gjøre først står i veien — reglene eller en evaluering. */
     isBlocked: boolean;
     isSubmitting: boolean;
     onRegister: () => void;
@@ -193,8 +188,6 @@ export function EventRegistrationCardOpen({
     return (
         <>
             {children}
-            {/* Varselet forklarer hvorfor, og har handlingen som låser opp
-                påmeldingen. En knapp ved siden av ville bare blitt avvist. */}
             {!isBlocked && (
                 <Button
                     className="w-full"
@@ -210,17 +203,12 @@ export function EventRegistrationCardOpen({
 
 type EventRegistrationCardFullProps = {
     waitlistCount: number;
-    /** Noe medlemmet må gjøre først står i veien — reglene eller en evaluering. */
     isBlocked: boolean;
     isSubmitting: boolean;
     onJoinWaitlist: () => void;
     children?: ReactNode;
 };
 
-/**
- * Fullt stopper aldri en påmelding: det finnes alltid en venteliste, og
- * plassen går videre til den som står først når noen melder seg av.
- */
 export function EventRegistrationCardFull({
     waitlistCount,
     isBlocked,
@@ -240,8 +228,6 @@ export function EventRegistrationCardFull({
                 }
             />
             {children}
-            {/* Ventelista går gjennom samme påmelding, så den er stengt av
-                samme grunn — knappen ville bare gitt en avvisning. */}
             {!isBlocked && (
                 <Button
                     variant="outline"
@@ -269,12 +255,7 @@ export function EventRegistrationCardProcessing() {
 }
 
 type EventRegistrationCardJoinedProps = {
-    /**
-     * Satt når medlemmet har betalt for plassen. Da forsvinner avmeldingen:
-     * systemet refunderer ikke automatisk, og API-et avviser forsøket.
-     */
     hasPaid: boolean;
-    /** Lenka til Facebook-gruppa for billettsalg. */
     ticketResaleUrl?: string;
     onUnregister: () => void;
     children?: ReactNode;
@@ -303,8 +284,8 @@ export function EventRegistrationCardJoined({
                     Selg billetten din
                 </TicketGroupLink>
             )}
-            {/* En betalt plass kan ikke gis fra seg — den selges videre.
-                API-et avviser avmeldingen uansett. */}
+            {/* Vi refunderer ikke automatisk, og API-et avviser avmelding av
+                betalte plasser. */}
             {!hasPaid && (
                 <Button
                     variant="destructive"
@@ -355,10 +336,8 @@ export function EventRegistrationCardAwaitingPayment({
 }
 
 /**
- * Vises mens vi spør Vipps om betalingen som nettopp ble gjennomført.
- * Da forsvinner både betalings- og avmeldingsknappen: betalingen er ute
- * av medlemmets hender, og et nytt trykk ville enten startet en betaling
- * til, eller meldt av en plass de akkurat har betalt for.
+ * Uten knapper: et nytt trykk kunne startet en betaling til, eller meldt av en
+ * plass som nettopp er betalt.
  */
 export function EventRegistrationCardConfirmingPayment() {
     return (
@@ -411,7 +390,6 @@ export function EventRegistrationCardNotEligible({
     );
 }
 
-/** Lenka til Facebook-gruppa for billettsalg, for dem som ikke har plass. */
 export function EventRegistrationCardTicketPurchase({ url }: { url: string }) {
     return (
         <TicketGroupLink url={url}>
@@ -421,11 +399,6 @@ export function EventRegistrationCardTicketPurchase({ url }: { url: string }) {
 }
 
 type EventRegistrationCardErrorProps = {
-    /**
-     * Standarden gjelder påmeldingen; en betaling som ikke lot seg starte er
-     * noe annet, og da ville «Påmeldingen gikk ikke gjennom» sendt medlemmet
-     * ut på leting etter en påmelding som er helt i orden.
-     */
     title?: string;
     children: ReactNode;
 };
@@ -486,33 +459,17 @@ function TicketGroupLink({
 
 type PaymentDeadlineProps = {
     deadline?: EventDeadline;
-    /**
-     * «9:32», «0:14» — tida medlemmet har igjen på å betale, som teller ned
-     * mens sida står åpen.
-     * Betalingsvinduet er kort, så en frist på klokka sier lite: det som
-     * betyr noe er hvor lenge det er til plassen gis videre. Satt til
-     * `null` når fristen allerede har gått ut.
-     */
+    /** `null` når fristen har gått ut. */
     expiresInLabel?: string | null;
 };
 
-/**
- * Fristteksten under «Plass reservert — venter på betaling».
- *
- * Nedtellingen står først: vinduet er på minutter, og da er «7:31 igjen» det
- * medlemmet trenger å vite. Klokkeslettet blir stående ved siden av, så
- * fristen er til å planlegge etter når det er lenge igjen.
- */
 function paymentDeadlineText({
     deadline,
     expiresInLabel,
 }: PaymentDeadlineProps): string | null {
-    // Uten frist står plassen til arrangøren rydder opp. Da er det
-    // riktigere å si ingenting enn å dikte opp en frist.
+    // Uten frist står plassen til arrangøren rydder opp.
     if (!deadline) return null;
-    // Nedtellingen kan ha passert fristen før serveren har rukket å gi plassen
-    // videre. Da er «betal innen 0 sekunder» feil — plassen er ute av
-    // medlemmets hender, og det eneste ærlige er å si det.
+    // Nedtellingen kan passere fristen før serveren har gitt plassen videre.
     if (expiresInLabel === null) {
         return "Betalingsfristen er gått ut. Plassen kan ha gått videre til neste på ventelista.";
     }
