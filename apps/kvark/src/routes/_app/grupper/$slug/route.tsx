@@ -34,17 +34,29 @@ import {
     withdrawJoinRequestMutation,
 } from "#/api/queries/groups";
 import {
+    DetailHeaderActions,
     DetailLayout,
     DetailLayoutContent,
     DetailLayoutNav,
 } from "#/components/detail-layout";
 import { GroupDetailHeader } from "#/components/group-detail-header";
-import type { GroupEditValues } from "#/components/group-edit-dialog";
+import {
+    GroupEditDialog,
+    type GroupEditValues,
+} from "#/components/group-edit-dialog";
 import {
     GroupGiveFineDialog,
     type GiveFineValues,
 } from "#/components/group-give-fine-dialog";
+import {
+    GroupArchiveButton,
+    GroupGiveFineButton,
+    GroupLeaveButton,
+    GroupRestoreButton,
+    GroupWithdrawRequestButton,
+} from "#/components/group-header-actions";
 import { GROUP_NAV_ITEMS, type GroupNavKey } from "#/components/group-nav";
+import { GroupSelfJoinButton } from "#/components/group-self-join-button";
 import {
     useIsGroupLeaderOf,
     useIsGroupMemberOf,
@@ -88,7 +100,6 @@ export const Route = createFileRoute("/_app/grupper/$slug")({
     },
 });
 
-/** Vist i stedet for gruppesiden når gruppa er privat og du står utenfor. */
 function GroupRestricted() {
     return (
         <Empty>
@@ -126,9 +137,6 @@ function GroupDetail() {
 
     const isArchived = Boolean(apiGroup.archivedAt);
 
-    // Roster changes: `groups:manage` for this group, or being its leader.
-    // Det samme gjelder å gi ledervervet videre — men «Legg til medlem»-veien
-    // legger fortsatt bare til vanlige medlemmer, slik API-et krever.
     const hasGroupsManage = useScopedPermission(
         "groups:manage",
         `group:${slug}`,
@@ -220,8 +228,6 @@ function GroupDetail() {
 
     const { uploadImage, isUploading } = useImageUploader();
 
-    // The scope is known here, so these mirror the API exactly: a grant for
-    // this group counts, a grant for another group does not.
     const canEditGroup = useScopedPermission(
         ["groups:update", "groups:manage", "groups:delete"],
         `group:${slug}`,
@@ -229,9 +235,8 @@ function GroupDetail() {
 
     const canManage = (canEditGroup || isLeader) && !isArchived;
 
-    // Gruppetypen er organisasjonens valg, ikke gruppas: API-et krever
-    // tilgangen globalt, så verken lederen eller et grant for denne gruppa
-    // holder.
+    // API-et krever tilgangen globalt, så verken lederen eller et grant for
+    // denne gruppa holder.
     const canChangeType = usePermission(["groups:update", "groups:manage"]);
 
     const viewerId = session?.user?.id;
@@ -242,8 +247,7 @@ function GroupDetail() {
         !viewerId || !isInterestGroup || isArchived || !apiMembers
             ? null
             : viewerMembership
-              ? // En leder kan bare gå når gruppa har en leder til.
-                viewerMembership.role === "leader" &&
+              ? viewerMembership.role === "leader" &&
                 !members.some((m) => m.role === "leader" && m.id !== viewerId)
                   ? null
                   : "leave"
@@ -253,20 +257,31 @@ function GroupDetail() {
                   ? "request"
                   : null;
 
-    // Å gi en bot krever nøyaktig det samme som å lese dem — serveren avviser
-    // ellers POST-en med 403 etter at skjemaet er fylt ut.
+    // API-et krever det samme for å gi en bot som for å lese alle gruppens
+    // bøter.
     const canGiveFine = canViewFines && !isArchived;
+
+    const showRestore = canArchive && isArchived;
+    const showArchive =
+        canArchive && !isArchived && Boolean(apiGroup.archivable);
+    const hasHeaderActions =
+        Boolean(membershipAction) ||
+        canGiveFine ||
+        canManage ||
+        showRestore ||
+        showArchive;
+
+    const isMembershipPending =
+        requestToJoin.isPending ||
+        withdrawJoinRequest.isPending ||
+        leaveGroup.isPending;
+    const isArchivePending = archiveGroup.isPending || unarchiveGroup.isPending;
 
     const navItems = useMemo(
         () =>
             GROUP_NAV_ITEMS.filter((item) => {
                 if (item.key === "boter") return finesTabVisible;
-                // Lovverket er gruppens regelverk, ikke en del av ens egen
-                // botlogg: det følger medlemskapet.
                 if (item.key === "lovverk") return canViewLaws;
-                // Spørreskjemaene ligger bak innlogging i API-et, så en
-                // utlogget besøkende skal ikke se fanen i det hele tatt — den
-                // ville uansett bare stått tom.
                 if (item.key === "sporreskjema") return isLoggedIn;
                 return true;
             }),
@@ -286,8 +301,6 @@ function GroupDetail() {
                     description: values.description,
                     contactEmail: values.contactEmail,
                     ...(values.type ? { type: values.type } : {}),
-                    // Lederen kan sette underkategorien uten å få velge
-                    // typen, så den sendes for seg selv.
                     ...(values.subtype !== undefined
                         ? { subtype: values.subtype }
                         : {}),
@@ -313,11 +326,6 @@ function GroupDetail() {
         setFineDialogOpen(true);
     }
 
-    /**
-     * Én bot per mottaker: API-et tar én bruker om gangen, mens dialogen lar
-     * deg bøtelegge flere som brøt samme paragraf samtidig. Bildet lastes opp
-     * én gang og deles av alle botene.
-     */
     async function handleGiveFine(values: GiveFineValues) {
         const completedUserIds: string[] = [];
         setFineError(null);
@@ -377,12 +385,9 @@ function GroupDetail() {
         try {
             await mutation.mutateAsync({ slug });
 
-            // Arkivering tar lederen ut av gruppen, og en privat gruppe er
-            // bare for medlemmene. Siden kan være stengt nå, men cachen ville
-            // vist den aktive gruppen videre. Tilgangen før arkiveringen sier
-            // ikke noe sikkert om den etterpå — groups:manage kan ha kommet
-            // fra gruppen selv — så vi går alltid ut. Den som fortsatt har
-            // tilgang, finner gruppen under arkiverte grupper.
+            // Arkivering kan ta fra deg tilgangen til en privat gruppe, også
+            // når groups:manage kom fra gruppen selv. Cachen ville fortsatt
+            // vist den som aktiv, så vi går alltid ut.
             if (
                 mutation === archiveGroup &&
                 isPrivateGroupType(apiGroup.type)
@@ -412,35 +417,76 @@ function GroupDetail() {
         <>
             <DetailLayout
                 header={
-                    <GroupDetailHeader
-                        group={group}
-                        isAdmin={canManage}
-                        canChangeType={canChangeType}
-                        canArchive={canArchive}
-                        onArchive={() => changeArchived(archiveGroup)}
-                        onUnarchive={() => changeArchived(unarchiveGroup)}
-                        isArchivePending={
-                            archiveGroup.isPending || unarchiveGroup.isPending
-                        }
-                        canGiveFine={canGiveFine}
-                        onGiveFine={openGiveFine}
-                        members={members}
-                        onSaveGroup={handleSaveGroup}
-                        isSavingGroup={updateGroup.isPending}
-                        saveGroupError={groupError}
-                        membershipAction={membershipAction}
-                        leaderCount={leaders.length}
-                        onRequest={() => changeOwnMembership(requestToJoin)}
-                        onWithdraw={() =>
-                            changeOwnMembership(withdrawJoinRequest)
-                        }
-                        onLeave={() => changeOwnMembership(leaveGroup)}
-                        isMembershipPending={
-                            requestToJoin.isPending ||
-                            withdrawJoinRequest.isPending ||
-                            leaveGroup.isPending
-                        }
-                    />
+                    <GroupDetailHeader group={group}>
+                        {hasHeaderActions && (
+                            <DetailHeaderActions>
+                                {membershipAction === "request" && (
+                                    <GroupSelfJoinButton
+                                        groupName={group.name}
+                                        leaderCount={leaders.length}
+                                        hasContactEmail={Boolean(
+                                            group.contactEmail,
+                                        )}
+                                        onJoin={() =>
+                                            changeOwnMembership(requestToJoin)
+                                        }
+                                        isPending={isMembershipPending}
+                                    />
+                                )}
+                                {membershipAction === "pending" && (
+                                    <GroupWithdrawRequestButton
+                                        onWithdraw={() =>
+                                            changeOwnMembership(
+                                                withdrawJoinRequest,
+                                            )
+                                        }
+                                        isPending={isMembershipPending}
+                                    />
+                                )}
+                                {membershipAction === "leave" && (
+                                    <GroupLeaveButton
+                                        groupName={group.name}
+                                        onLeave={() =>
+                                            changeOwnMembership(leaveGroup)
+                                        }
+                                        isPending={isMembershipPending}
+                                    />
+                                )}
+                                {canGiveFine && (
+                                    <GroupGiveFineButton
+                                        onGiveFine={openGiveFine}
+                                    />
+                                )}
+                                {canManage && (
+                                    <GroupEditDialog
+                                        group={group}
+                                        members={members}
+                                        canChangeType={canChangeType}
+                                        onSubmit={handleSaveGroup}
+                                        isSubmitting={updateGroup.isPending}
+                                        error={groupError}
+                                    />
+                                )}
+                                {showRestore && (
+                                    <GroupRestoreButton
+                                        onRestore={() =>
+                                            changeArchived(unarchiveGroup)
+                                        }
+                                        isPending={isArchivePending}
+                                    />
+                                )}
+                                {showArchive && (
+                                    <GroupArchiveButton
+                                        groupName={group.name}
+                                        onArchive={() =>
+                                            changeArchived(archiveGroup)
+                                        }
+                                        isPending={isArchivePending}
+                                    />
+                                )}
+                            </DetailHeaderActions>
+                        )}
+                    </GroupDetailHeader>
                 }
             >
                 <DetailLayoutNav

@@ -2,6 +2,7 @@ import {
     AlertDialog,
     AlertDialogAction,
     AlertDialogCancel,
+    AlertDialogClose,
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
@@ -11,12 +12,10 @@ import {
 } from "@tihlde/ui/ui/alert-dialog";
 import { Button } from "@tihlde/ui/ui/button";
 import { UserPlus } from "lucide-react";
-import { useState } from "react";
 
 type GroupSelfJoinButtonProps = {
     groupName: string;
     leaderCount: number;
-    /** Uten leder går beskjeden til gruppas e-post, om den har en. */
     hasContactEmail: boolean;
     onJoin: () => void;
     isPending?: boolean;
@@ -29,7 +28,6 @@ export function GroupSelfJoinButton({
     onJoin,
     isPending = false,
 }: GroupSelfJoinButtonProps) {
-    const [open, setOpen] = useState(false);
     const notice =
         leaderCount > 1
             ? { notified: "Lederne", pronoun: "De" }
@@ -40,7 +38,7 @@ export function GroupSelfJoinButton({
                 : null;
 
     return (
-        <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialog>
             <AlertDialogTrigger
                 render={
                     <Button disabled={isPending}>
@@ -66,15 +64,13 @@ export function GroupSelfJoinButton({
                     <AlertDialogCancel variant="outline" size="default">
                         Avbryt
                     </AlertDialogCancel>
-                    <AlertDialogAction
+                    <AlertDialogClose
                         disabled={isPending}
-                        onClick={() => {
-                            setOpen(false);
-                            onJoin();
-                        }}
+                        onClick={onJoin}
+                        render={<AlertDialogAction />}
                     >
                         Send forespørsel
-                    </AlertDialogAction>
+                    </AlertDialogClose>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
