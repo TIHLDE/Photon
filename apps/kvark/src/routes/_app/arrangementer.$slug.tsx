@@ -257,7 +257,6 @@ function EventDetailPage() {
         void refetchEvent();
     }, [registrationState, refetchEvent]);
 
-    // Når fristen går ut, blir plassen enten gitt videre eller fristen forlenget.
     const paymentExpiredRef = useRef(false);
     useEffect(() => {
         if (paymentExpiresInLabel !== null) {

@@ -335,10 +335,6 @@ export function EventRegistrationCardAwaitingPayment({
     );
 }
 
-/**
- * Uten knapper: et nytt trykk kunne startet en betaling til, eller meldt av en
- * plass som nettopp er betalt.
- */
 export function EventRegistrationCardConfirmingPayment() {
     return (
         <StateMessage
