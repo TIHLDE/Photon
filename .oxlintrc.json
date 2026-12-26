@@ -1,7 +1,10 @@
 {
     "$schema": "./node_modules/oxlint/configuration_schema.json",
     "categories": {},
-    "rules": {},
+    "jsPlugins": ["./packages/oxlint-plugin/src/index.ts"],
+    "rules": {
+        "photon/no-multiple-jsx-props": "warn"
+    },
     "settings": {
         "jsx-a11y": {
             "components": {},

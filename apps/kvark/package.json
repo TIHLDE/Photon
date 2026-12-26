@@ -11,8 +11,8 @@
         "preview": "vite preview",
         "typecheck": "tsc --noEmit",
         "format": "oxfmt .",
-        "lint": "oxlint .",
-        "lint:fix": "oxlint --fix ."
+        "lint": "bun --bun oxlint .",
+        "lint:fix": "bun --bun oxlint --fix ."
     },
     "dependencies": {
         "@better-auth/oauth-provider": "catalog:backend",
