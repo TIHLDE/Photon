@@ -4,7 +4,7 @@ import {
     createSortedRowModel,
     flexRender,
     rowSortingFeature,
-    sortFn_text,
+    sortFn_alphanumeric,
     tableFeatures,
     useTable,
     type CellData,
@@ -43,12 +43,7 @@ import {
     LinkIcon,
     ShieldCheck,
 } from "lucide-react";
-import {
-    useMemo,
-    useState,
-    type MouseEvent,
-    type MouseEventHandler,
-} from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 
 import { authQueryOptions } from "#/api/auth";
 import { getUserProfileQuery } from "#/api/queries/user";
@@ -117,41 +112,17 @@ const columnHelper = createColumnHelper<typeof features, CookbookRow>();
 
 const columns = columnHelper.columns([
     columnHelper.accessor("title", {
-        header: ({ column, table }) => (
-            <SortHeader
-                label="Tittel"
-                isSorted={column.getIsSorted()}
-                onClick={(event) =>
-                    toggleSorting(
-                        column,
-                        table.atoms.sorting.get().length,
-                        event,
-                    )
-                }
-            />
-        ),
+        header: ({ column }) => <SortHeader label="Tittel" column={column} />,
         cell: ({ row }) => (
             <div className="flex items-center gap-2">
                 <ResourceIcon type={row.original.type} />
                 <span>{row.original.title}</span>
             </div>
         ),
-        sortFn: sortFn_text,
+        sortFn: sortFn_alphanumeric,
     }),
     columnHelper.accessor("course", {
-        header: ({ column, table }) => (
-            <SortHeader
-                label="Emne"
-                isSorted={column.getIsSorted()}
-                onClick={(event) =>
-                    toggleSorting(
-                        column,
-                        table.atoms.sorting.get().length,
-                        event,
-                    )
-                }
-            />
-        ),
+        header: ({ column }) => <SortHeader label="Emne" column={column} />,
         cell: ({ row }) => CookbookCourses[row.original.course as CourseId],
         sortFn: (rowA, rowB) =>
             CookbookCourses[rowA.original.course as CourseId].localeCompare(
@@ -320,42 +291,33 @@ function CookbookPage() {
     );
 }
 
-function SortHeader({
+function SortHeader<TValue extends CellData>({
     label,
-    isSorted,
-    onClick,
+    column,
 }: {
     label: string;
-    isSorted: false | "asc" | "desc";
-    onClick: MouseEventHandler<HTMLButtonElement>;
+    column: Column<typeof features, CookbookRow, TValue>;
 }) {
-    return (
-        <Button variant="ghost" size="sm" onClick={onClick}>
-            {label}
-            <SortIcon isSorted={isSorted} />
-        </Button>
-    );
-}
+    function toggleSorting(event: MouseEvent<HTMLButtonElement>) {
+        // Et vanlig klikk på siste sorterte kolonne beholder de andre
+        // sorteringene. Klikk på en tidligere kolonne sorterer på den alene.
+        const sorting = column.table.atoms.sorting.get();
+        const isLastSorted = column.getSortIndex() === sorting.length - 1;
 
-/**
- * Når flere kolonner er sortert (shift-klikk), endrer et vanlig klikk på den
- * siste av dem bare den kolonnen. Klikk på en annen kolonne sorterer på den
- * alene. TanStack Table v9 ville ellers forkastet de andre kolonnene i det
- * første tilfellet, og kunne fjernet hele sorteringen i det andre.
- */
-function toggleSorting<TValue extends CellData>(
-    column: Column<typeof features, CookbookRow, TValue>,
-    sortedColumnCount: number,
-    event: MouseEvent<HTMLButtonElement>,
-) {
-    const isLastSorted = column.getSortIndex() === sortedColumnCount - 1;
+        if (event.shiftKey || isLastSorted) {
+            column.toggleSorting(undefined, true);
+            return;
+        }
 
-    if (event.shiftKey || isLastSorted) {
-        column.toggleSorting(undefined, true);
-        return;
+        column.toggleSorting(column.getNextSortingOrder() === "desc");
     }
 
-    column.toggleSorting(column.getNextSortingOrder() === "desc");
+    return (
+        <Button variant="ghost" size="sm" onClick={toggleSorting}>
+            {label}
+            <SortIcon isSorted={column.getIsSorted()} />
+        </Button>
+    );
 }
 
 function SortIcon({ isSorted }: { isSorted: false | "asc" | "desc" }) {
