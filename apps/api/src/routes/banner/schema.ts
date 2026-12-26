@@ -1,5 +1,5 @@
 import z from "zod";
-import { Schema } from "~/lib/openapi";
+import { Schema, UpdateSchema } from "~/lib/openapi";
 
 // ===== INPUT SCHEMAS =====
 
@@ -47,7 +47,7 @@ export const createBannerSchema = Schema(
         ),
 );
 
-export const updateBannerSchema = Schema(
+export const updateBannerSchema = UpdateSchema(
     "UpdateBanner",
     z.object({
         title: z.string().min(1).max(200).optional(),

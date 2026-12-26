@@ -114,6 +114,12 @@ describe("Banner System", () => {
 
             // === UPDATE ===
 
+            const emptyUpdate = await editorClient.api.banners[":id"].$patch({
+                param: { id: liveBanner.id },
+                json: {},
+            });
+            expect(emptyUpdate.status).toBe(400);
+
             // 8. Editor updates a banner
             const updateResponse = await editorClient.api.banners[":id"].$patch(
                 {

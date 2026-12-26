@@ -1,5 +1,5 @@
 import z from "zod";
-import { Schema } from "~/lib/openapi";
+import { Schema, UpdateSchema } from "~/lib/openapi";
 
 // ===== INPUT SCHEMAS =====
 
@@ -29,7 +29,7 @@ export const createApiKeySchema = Schema(
     }),
 );
 
-export const updateApiKeySchema = Schema(
+export const updateApiKeySchema = UpdateSchema(
     "UpdateApiKey",
     z.object({
         name: z

@@ -300,3 +300,17 @@ export type SchemaTag = {
 export function Schema<T extends z.ZodType>(name: string, schema: T) {
     return schema.meta({ ref: name }) as T & SchemaTag;
 }
+
+// A PATCH with no recognized fields would give Drizzle an empty update.
+// OpenAPI needs minProperties to mark an all-optional object as required.
+export function UpdateSchema<T extends z.ZodObject>(name: string, schema: T) {
+    return Schema(
+        name,
+        schema
+            .refine(
+                (body) => Object.keys(body).length > 0,
+                "Provide at least one field to update",
+            )
+            .meta({ minProperties: 1 }),
+    );
+}

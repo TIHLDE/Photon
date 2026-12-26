@@ -1,5 +1,5 @@
 import z from "zod";
-import { Schema } from "~/lib/openapi";
+import { Schema, UpdateSchema } from "~/lib/openapi";
 import {
     PaginationSchema,
     PagniationResponseSchema,
@@ -54,7 +54,7 @@ export const createNewsSchema = Schema(
     }),
 );
 
-export const updateNewsSchema = Schema(
+export const updateNewsSchema = UpdateSchema(
     "UpdateNews",
     z.object({
         title: z.string().min(1).max(200).optional(),

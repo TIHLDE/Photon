@@ -1,6 +1,6 @@
 import { PERMISSIONS_SET, isGroupScopablePermission } from "@photon/auth/rbac";
 import z from "zod";
-import { Schema } from "~/lib/openapi";
+import { Schema, UpdateSchema } from "~/lib/openapi";
 
 // ===== INPUT SCHEMAS =====
 
@@ -84,7 +84,7 @@ export const createPositionSchema = Schema(
         }),
 );
 
-export const updatePositionSchema = Schema(
+export const updatePositionSchema = UpdateSchema(
     "UpdateGroupPosition",
     z.object({
         name: z.string().min(1).max(128).optional(),
