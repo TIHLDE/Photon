@@ -25,7 +25,17 @@ import {
     type EditFineValues,
 } from "#/components/group-edit-fine-dialog";
 import { SectionError } from "#/components/section-error";
-import { GroupFinesTab } from "#/components/group-fines-tab";
+import {
+    GroupFinesTab,
+    GroupFinesTabContent,
+    GroupFinesTabFilters,
+    GroupFinesTabHeader,
+    GroupFinesTabList,
+    GroupFinesTabRules,
+    GroupFinesTabSelectedUser,
+    GroupFinesTabStatistics,
+    GroupFinesTabUserList,
+} from "#/components/group-fines-tab";
 import { useIsGroupLeaderOf, usePermission } from "#/hooks/use-permission";
 import { extractErrorMessage } from "#/lib/api-error";
 import {
@@ -196,6 +206,17 @@ function GroupFinesPage() {
         setEditingFine(fine);
     }
 
+    function selectUser(botBruker: string | undefined) {
+        void navigate({
+            search: (prev) => ({
+                ...prev,
+                botBruker,
+                botVisning: botBruker ? "alle" : prev.botVisning,
+            }),
+            resetScroll: false,
+        });
+    }
+
     async function handleEditFine(fine: Fine, values: EditFineValues) {
         setEditFineError(null);
         try {
@@ -228,63 +249,6 @@ function GroupFinesPage() {
         <>
             <GroupFinesTab
                 groupSlug={slug}
-                fines={fines}
-                fineUsers={fineUsers}
-                statistics={apiFineStatistics}
-                memberCount={members.length}
-                finesInfo={apiGroup.finesInfo}
-                grouping={listGrouping}
-                onGroupingChange={(botVisning) =>
-                    navigate({
-                        search: (prev) => ({
-                            ...prev,
-                            botVisning,
-                            // Personfilteret hører til den flate
-                            // listen; det gir ingen mening i
-                            // medlemsoversikten.
-                            botBruker: undefined,
-                        }),
-                        // Filtrene ligger i URL-en, men å bytte
-                        // fane er ikke å gå til en ny side: uten
-                        // dette kastet ruteren deg til toppen midt
-                        // i botlista.
-                        resetScroll: false,
-                    })
-                }
-                status={botStatus}
-                onStatusChange={(botStatus) =>
-                    navigate({
-                        search: (prev) => ({ ...prev, botStatus }),
-                        resetScroll: false,
-                    })
-                }
-                selectedUserId={botBruker}
-                selectedUserName={selectedFineUserName}
-                onSelectUser={(botBruker) =>
-                    navigate({
-                        search: (prev) => ({
-                            ...prev,
-                            botBruker,
-                            botVisning: botBruker ? "alle" : prev.botVisning,
-                        }),
-                        resetScroll: false,
-                    })
-                }
-                hasMore={
-                    listGrouping === "alle" ? hasMoreFines : hasMoreFineUsers
-                }
-                isLoadingMore={
-                    listGrouping === "alle"
-                        ? isLoadingMoreFines
-                        : isLoadingMoreFineUsers
-                }
-                onLoadMore={() => {
-                    if (listGrouping === "alle") {
-                        void fetchMoreFines();
-                    } else {
-                        void fetchMoreFineUsers();
-                    }
-                }}
                 canManage={canManageFines}
                 ownFinesOnly={canSeeOwnFines}
                 readOnly={isArchived}
@@ -317,14 +281,74 @@ function GroupFinesPage() {
                         data: { defense },
                     })
                 }
-                onSettleAllForUser={(userId, status) =>
-                    batchUpdateUserFines.mutate({
-                        groupSlug: slug,
-                        userId,
-                        data: { status },
-                    })
-                }
-            />
+            >
+                <GroupFinesTabHeader />
+                <GroupFinesTabRules finesInfo={apiGroup.finesInfo} />
+                <GroupFinesTabStatistics
+                    statistics={apiFineStatistics}
+                    memberCount={members.length}
+                />
+                <GroupFinesTabContent>
+                    <GroupFinesTabFilters
+                        grouping={listGrouping}
+                        onGroupingChange={(botVisning) =>
+                            navigate({
+                                search: (prev) => ({
+                                    ...prev,
+                                    botVisning,
+                                    // Personfilteret hører til den flate
+                                    // listen; det gir ingen mening i
+                                    // medlemsoversikten.
+                                    botBruker: undefined,
+                                }),
+                                // Filtrene ligger i URL-en, men å bytte
+                                // fane er ikke å gå til en ny side: uten
+                                // dette kastet ruteren deg til toppen midt
+                                // i botlista.
+                                resetScroll: false,
+                            })
+                        }
+                        status={botStatus}
+                        onStatusChange={(botStatus) =>
+                            navigate({
+                                search: (prev) => ({ ...prev, botStatus }),
+                                resetScroll: false,
+                            })
+                        }
+                    />
+                    {listGrouping === "alle" ? (
+                        <>
+                            {botBruker && (
+                                <GroupFinesTabSelectedUser
+                                    name={selectedFineUserName}
+                                    onClear={() => selectUser(undefined)}
+                                />
+                            )}
+                            <GroupFinesTabList
+                                fines={fines}
+                                hasMore={hasMoreFines}
+                                isLoadingMore={isLoadingMoreFines}
+                                onLoadMore={() => void fetchMoreFines()}
+                            />
+                        </>
+                    ) : (
+                        <GroupFinesTabUserList
+                            users={fineUsers}
+                            onSelectUser={selectUser}
+                            onSettleAllForUser={(userId, status) =>
+                                batchUpdateUserFines.mutate({
+                                    groupSlug: slug,
+                                    userId,
+                                    data: { status },
+                                })
+                            }
+                            hasMore={hasMoreFineUsers}
+                            isLoadingMore={isLoadingMoreFineUsers}
+                            onLoadMore={() => void fetchMoreFineUsers()}
+                        />
+                    )}
+                </GroupFinesTabContent>
+            </GroupFinesTab>
             <GroupEditFineDialog
                 fine={editingFine}
                 onOpenChange={(open) => {

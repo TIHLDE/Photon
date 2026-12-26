@@ -28,6 +28,7 @@ import { HandCoins, ShieldCheck } from "lucide-react";
 
 import { minimalRegistry } from "#/components/markdown/directives/presets";
 import { GroupFineRow } from "#/components/group-fine-row";
+import { useGroupFines } from "#/components/group-fines-context";
 import { GalleryLightbox } from "#/components/gallery-lightbox";
 import { extractErrorMessage } from "#/lib/api-error";
 import type { Fine } from "#/lib/group";
@@ -72,35 +73,36 @@ function useFineImage(groupSlug: string, fineId: string, hasImage: boolean) {
     return { url, failed };
 }
 
+function useFineAccess() {
+    const { canManage, ownFinesOnly, readOnly } = useGroupFines();
+    return {
+        canManageFine: canManage && !ownFinesOnly,
+        isReadOnly: ownFinesOnly || readOnly,
+    };
+}
+
 type GroupFineDetailsProps = {
-    groupSlug: string;
     fine: Fine;
-    canManage: boolean;
-    readOnly: boolean;
-    currentUserId?: string;
     defenseDraft: string | null;
     onDefenseDraftChange: (draft: string | null) => void;
-    onApprove: (fine: Fine) => void;
-    onMarkPaid: (fine: Fine) => void;
-    onEdit: (fine: Fine) => void;
-    onDelete: (fine: Fine) => void;
-    onSaveDefense: (fine: Fine, defense: string) => Promise<unknown>;
+    onRequestDelete: () => void;
 };
 
 function GroupFineDetails({
-    groupSlug,
     fine,
-    canManage,
-    readOnly,
-    currentUserId,
     defenseDraft,
     onDefenseDraftChange,
-    onApprove,
-    onMarkPaid,
-    onEdit,
-    onDelete,
-    onSaveDefense,
+    onRequestDelete,
 }: GroupFineDetailsProps) {
+    const {
+        groupSlug,
+        currentUserId,
+        onApprove,
+        onMarkPaid,
+        onEdit,
+        onSaveDefense,
+    } = useGroupFines();
+    const { canManageFine, isReadOnly } = useFineAccess();
     const { url: imageUrl, failed: imageFailed } = useFineImage(
         groupSlug,
         fine.id,
@@ -108,7 +110,7 @@ function GroupFineDetails({
     );
 
     const isOwnFine = Boolean(currentUserId && fine.userId === currentUserId);
-    const canWriteDefense = isOwnFine && !readOnly;
+    const canWriteDefense = isOwnFine && !isReadOnly;
     const hasDefense = fine.defense.trim().length > 0;
     // Utkastet er modusbryteren: finnes det, redigerer eieren. Uten forsvar
     // står feltet åpent, fordi det ikke er noe å vise.
@@ -281,7 +283,7 @@ function GroupFineDetails({
                     onOpenChange={(index) => setLightboxOpen(index !== null)}
                 />
             ) : null}
-            {canManage ? (
+            {canManageFine ? (
                 <div className="flex flex-wrap gap-2">
                     <Button
                         size="sm"
@@ -313,7 +315,7 @@ function GroupFineDetails({
                     <Button
                         size="sm"
                         variant="destructive"
-                        onClick={() => onDelete(fine)}
+                        onClick={onRequestDelete}
                     >
                         <Trash2 />
                         Slett bot
@@ -324,51 +326,13 @@ function GroupFineDetails({
     );
 }
 
-type GroupFineAccordionProps = {
-    groupSlug: string;
-    fines: Fine[];
-    /** Whether the viewer may approve, settle or delete the group's fines. */
-    canManage: boolean;
-    /** Satt for den som har forlatt gruppen: ingenting kan endres. */
-    readOnly: boolean;
-    currentUserId?: string;
-    onApprove: (fine: Fine) => void;
-    onMarkPaid: (fine: Fine) => void;
-    onEdit: (fine: Fine) => void;
-    onDelete: (fine: Fine) => void;
-    onSaveDefense: (fine: Fine, defense: string) => Promise<unknown>;
-};
-
-export function GroupFineAccordion({
-    groupSlug,
-    fines,
-    canManage,
-    readOnly,
-    currentUserId,
-    onApprove,
-    onMarkPaid,
-    onEdit,
-    onDelete,
-    onSaveDefense,
-}: GroupFineAccordionProps) {
+export function GroupFineAccordion({ fines }: { fines: Fine[] }) {
     return (
         <Card size="sm">
             <CardContent className="p-0">
                 <Accordion multiple>
                     {fines.map((fine) => (
-                        <GroupFineAccordionItem
-                            key={fine.id}
-                            groupSlug={groupSlug}
-                            fine={fine}
-                            canManage={canManage}
-                            readOnly={readOnly}
-                            currentUserId={currentUserId}
-                            onApprove={onApprove}
-                            onMarkPaid={onMarkPaid}
-                            onEdit={onEdit}
-                            onDelete={onDelete}
-                            onSaveDefense={onSaveDefense}
-                        />
+                        <GroupFineAccordionItem key={fine.id} fine={fine} />
                     ))}
                 </Accordion>
             </CardContent>
@@ -376,18 +340,9 @@ export function GroupFineAccordion({
     );
 }
 
-function GroupFineAccordionItem({
-    groupSlug,
-    fine,
-    canManage,
-    readOnly,
-    currentUserId,
-    onApprove,
-    onMarkPaid,
-    onEdit,
-    onDelete,
-    onSaveDefense,
-}: Omit<GroupFineAccordionProps, "fines"> & { fine: Fine }) {
+function GroupFineAccordionItem({ fine }: { fine: Fine }) {
+    const { onDelete } = useGroupFines();
+    const { canManageFine } = useFineAccess();
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [defenseDraft, setDefenseDraft] = useState<string | null>(null);
 
@@ -401,21 +356,13 @@ function GroupFineAccordionItem({
             </AccordionTrigger>
             <AccordionContent>
                 <GroupFineDetails
-                    groupSlug={groupSlug}
                     fine={fine}
-                    canManage={canManage}
-                    readOnly={readOnly}
-                    currentUserId={currentUserId}
                     defenseDraft={defenseDraft}
                     onDefenseDraftChange={setDefenseDraft}
-                    onApprove={onApprove}
-                    onMarkPaid={onMarkPaid}
-                    onEdit={onEdit}
-                    onDelete={() => setConfirmDelete(true)}
-                    onSaveDefense={onSaveDefense}
+                    onRequestDelete={() => setConfirmDelete(true)}
                 />
             </AccordionContent>
-            {canManage ? (
+            {canManageFine ? (
                 <AlertDialog
                     open={confirmDelete}
                     onOpenChange={setConfirmDelete}
