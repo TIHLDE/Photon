@@ -35,14 +35,6 @@ import { avatarImageUrl } from "#/lib/assets";
 export type FineGrouping = "alle" | "per-medlem";
 export type FineStatusFilter = FineStatus | "alle";
 
-/**
- * Ett statusfilter, ikke to boolske.
- *
- * Gamle Kvark hadde «Godkjent»- og «Betalt»-filtre hver for seg fordi Lepton
- * lagret to uavhengige kolonner. Photon lagrer én status, så halvparten av de
- * gamle kombinasjonene («betalt, men ikke godkjent») finnes ikke — de sto der
- * bare og ga tomme lister.
- */
 const STATUS_OPTIONS: Array<{ value: FineStatusFilter; label: string }> = [
     { value: "alle", label: "Alle bøter" },
     { value: "pending", label: "Ikke godkjent" },
@@ -51,11 +43,7 @@ const STATUS_OPTIONS: Array<{ value: FineStatusFilter; label: string }> = [
     { value: "rejected", label: "Avvist" },
 ];
 
-/**
- * «Per medlem» summerer bare de aktive bøtene — betalte og avviste er gjort
- * opp — så det ufiltrerte valget heter noe annet der enn i bøtelista, hvor
- * det faktisk viser alt.
- */
+/** «Per medlem» summerer bare aktive bøter, ikke betalte og avviste. */
 function statusLabel(
     option: { value: FineStatusFilter; label: string },
     grouping: FineGrouping,
@@ -103,18 +91,13 @@ export function GroupFinesTabHeader() {
 }
 
 type GroupFinesTabRulesProps = {
-    /** Markdown om hvordan botsystemet praktiseres i gruppa. */
     finesInfo?: string;
 };
 
 export function GroupFinesTabRules({ finesInfo }: GroupFinesTabRulesProps) {
     const { ownFinesOnly } = useGroupFines();
-    // Noen grupper har lange botregler. Lukket som standard, så bøtene står
-    // øverst og ikke under en skjermlengde med tekst.
     const [rulesOpen, setRulesOpen] = useState(false);
 
-    // Botreglene gjelder dem som er med. Har du gått ut, er de ikke lenger
-    // dine å følge.
     if (!finesInfo || ownFinesOnly) return null;
 
     return (
@@ -142,11 +125,7 @@ type GroupFinesTabStatisticsProps = {
     memberCount: number;
 };
 
-/**
- * Summene gjelder hele gruppa, ikke det som er filtrert fram — ellers ville
- * «Betalt» falt til 0 så snart du så på ubetalte. De er gruppens regnskap, og
- * vises ikke for den som har gått ut.
- */
+/** Summene gjelder hele gruppa, uavhengig av filteret. */
 export function GroupFinesTabStatistics({
     statistics,
     memberCount,
@@ -204,8 +183,6 @@ export function GroupFinesTabFilters({
             onValueChange={(v) => onGroupingChange(v as FineGrouping)}
         >
             <div className="flex flex-wrap items-center gap-3">
-                {/* «Per medlem» er gruppens medlemsliste, og den står ikke
-                    åpen for en som har gått ut. */}
                 {!ownFinesOnly && (
                     <TabsList>
                         <TabsTrigger value="alle">Alle bøter</TabsTrigger>
@@ -253,7 +230,6 @@ type GroupFinesTabSelectedUserProps = {
     onClear: () => void;
 };
 
-/** Vises når listen er begrenset til én persons bøter. */
 export function GroupFinesTabSelectedUser({
     name,
     onClear,
@@ -292,7 +268,6 @@ function LoadMore({ hasMore, isLoadingMore, onLoadMore }: LoadMoreProps) {
 }
 
 type GroupFinesTabListProps = LoadMoreProps & {
-    /** Botene som er lastet inn så langt for gjeldende filter. */
     fines: Fine[];
 };
 
@@ -320,7 +295,6 @@ export function GroupFinesTabList({
 }
 
 type GroupFinesTabUserListProps = LoadMoreProps & {
-    /** Gruppens medlemmer med bøtesummen sin, for «Per medlem». */
     users: FineUser[];
     onSelectUser: (userId: string) => void;
     onSettleAllForUser: (userId: string, status: "approved" | "paid") => void;

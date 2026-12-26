@@ -48,8 +48,6 @@ import {
 } from "#/lib/group";
 
 const searchSchema = z.object({
-    // Botfiltrene ligger i URL-en, ikke i komponenttilstand: da overlever de
-    // en refresh, og en botsjef kan sende «ubetalte bøter for X» som lenke.
     botStatus: z
         .enum(["alle", "pending", "approved", "paid", "rejected"])
         .default("alle")
@@ -79,21 +77,10 @@ function GroupFinesPage() {
 
     const isRoot = usePermission("root");
 
-    // Bøter følger medlemskap, ikke tilganger: er du med i gruppen ser du alt
-    // gruppen har gitt hverandre.
-    //
-    // Selve avgjørelsen tas på serveren og kommer som `viewerCanUseFines`. Den
-    // dekker både at gruppen faktisk bruker botsystemet og at et medlemskap i
-    // en studiegruppe ikke er nok i seg selv — der er medlemslista en
-    // Feide-projeksjon som aldri krymper, så alumni står oppført sammen med
-    // dagens studenter. Root er ikke med i serverens svar (den gjelder én
-    // gruppe, ikke tilgang på tvers), så den legges på her.
+    // `viewerCanUseFines` tar ikke hensyn til root.
     const canViewFines = Boolean(apiGroup.viewerCanUseFines) || isRoot;
 
-    // Den som har gått ut av gruppen tar ikke lenger del i botsystemet, men
-    // bøtene i eget navn — gitt og mottatt — er fortsatt deres å slå opp.
-    // Serveren snevrer botlista til dem av seg selv; her styrer flagget bare
-    // hva som vises, og at ingenting kan endres.
+    // Serveren begrenser selv botlista til egne bøter for tidligere medlemmer.
     const canSeeOwnFines =
         !canViewFines && Boolean(apiGroup.viewerCanSeeOwnFines);
 
@@ -130,8 +117,6 @@ function GroupFinesPage() {
         session && apiGroup.finesAdminId === session.user?.id,
     );
 
-    // Filtrene går til serveren, ikke gjennom en ferdiglastet liste: en gruppe
-    // med noen tusen bøter skal ikke lastes ned i sin helhet for å vise 25.
     const fineFilters = useMemo(
         () => ({
             ...(botStatus === "alle" ? {} : { status: botStatus }),
@@ -148,8 +133,6 @@ function GroupFinesPage() {
         fetchNextPage: fetchMoreFines,
     } = useInfiniteQuery({
         ...getGroupFinesInfiniteQuery(slug, fineFilters),
-        // Egen-visningen har bare den flate lista, så den henter uansett hva
-        // `botVisning` skulle stå til fra en gammel URL.
         enabled: canSeeOwnFines || (canViewFines && botVisning === "alle"),
     });
 
@@ -197,8 +180,6 @@ function GroupFinesPage() {
         [botBruker, fineUsers, members],
     );
 
-    // Å avgjøre en bot — godkjenne, avvise, slette — er botsjefens og lederens
-    // jobb. Å gi en er noe alle i gruppen kan.
     const canManageFines = (isFinesAdmin || isLeader || isRoot) && !isArchived;
 
     function openEditFine(fine: Fine) {
@@ -296,15 +277,8 @@ function GroupFinesPage() {
                                 search: (prev) => ({
                                     ...prev,
                                     botVisning,
-                                    // Personfilteret hører til den flate
-                                    // listen; det gir ingen mening i
-                                    // medlemsoversikten.
                                     botBruker: undefined,
                                 }),
-                                // Filtrene ligger i URL-en, men å bytte
-                                // fane er ikke å gå til en ny side: uten
-                                // dette kastet ruteren deg til toppen midt
-                                // i botlista.
                                 resetScroll: false,
                             })
                         }
