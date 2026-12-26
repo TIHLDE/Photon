@@ -34,17 +34,29 @@ import {
     withdrawJoinRequestMutation,
 } from "#/api/queries/groups";
 import {
+    DetailHeaderActions,
     DetailLayout,
     DetailLayoutContent,
     DetailLayoutNav,
 } from "#/components/detail-layout";
 import { GroupDetailHeader } from "#/components/group-detail-header";
-import type { GroupEditValues } from "#/components/group-edit-dialog";
+import {
+    GroupEditDialog,
+    type GroupEditValues,
+} from "#/components/group-edit-dialog";
 import {
     GroupGiveFineDialog,
     type GiveFineValues,
 } from "#/components/group-give-fine-dialog";
+import {
+    GroupArchiveButton,
+    GroupGiveFineButton,
+    GroupLeaveButton,
+    GroupRestoreButton,
+    GroupWithdrawRequestButton,
+} from "#/components/group-header-actions";
 import { GROUP_NAV_ITEMS, type GroupNavKey } from "#/components/group-nav";
+import { GroupSelfJoinButton } from "#/components/group-self-join-button";
 import {
     useIsGroupLeaderOf,
     useIsGroupMemberOf,
@@ -238,6 +250,8 @@ function GroupDetail() {
 
     const viewerMembership = members.find((member) => member.id === viewerId);
 
+    // Hva den innloggede kan gjøre med sitt eget medlemskap: be om å bli med,
+    // trekke en ventende forespørsel, eller melde seg ut.
     const membershipAction: "leave" | "pending" | "request" | null =
         !viewerId || !isInterestGroup || isArchived || !apiMembers
             ? null
@@ -253,9 +267,27 @@ function GroupDetail() {
                   ? "request"
                   : null;
 
-    // Å gi en bot krever nøyaktig det samme som å lese dem — serveren avviser
-    // ellers POST-en med 403 etter at skjemaet er fylt ut.
+    // Lepton lot ethvert gruppemedlem bøtelegge et annet, og det er regelen
+    // igjen: medlemskap er tilgangen. Å gi en bot krever nøyaktig det samme som
+    // å lese dem — serveren avviser ellers POST-en med 403 etter at skjemaet er
+    // fylt ut.
     const canGiveFine = canViewFines && !isArchived;
+
+    const showRestore = canArchive && isArchived;
+    const showArchive =
+        canArchive && !isArchived && Boolean(apiGroup.archivable);
+    const hasHeaderActions =
+        Boolean(membershipAction) ||
+        canGiveFine ||
+        canManage ||
+        showRestore ||
+        showArchive;
+
+    const isMembershipPending =
+        requestToJoin.isPending ||
+        withdrawJoinRequest.isPending ||
+        leaveGroup.isPending;
+    const isArchivePending = archiveGroup.isPending || unarchiveGroup.isPending;
 
     const navItems = useMemo(
         () =>
@@ -412,35 +444,76 @@ function GroupDetail() {
         <>
             <DetailLayout
                 header={
-                    <GroupDetailHeader
-                        group={group}
-                        isAdmin={canManage}
-                        canChangeType={canChangeType}
-                        canArchive={canArchive}
-                        onArchive={() => changeArchived(archiveGroup)}
-                        onUnarchive={() => changeArchived(unarchiveGroup)}
-                        isArchivePending={
-                            archiveGroup.isPending || unarchiveGroup.isPending
-                        }
-                        canGiveFine={canGiveFine}
-                        onGiveFine={openGiveFine}
-                        members={members}
-                        onSaveGroup={handleSaveGroup}
-                        isSavingGroup={updateGroup.isPending}
-                        saveGroupError={groupError}
-                        membershipAction={membershipAction}
-                        leaderCount={leaders.length}
-                        onRequest={() => changeOwnMembership(requestToJoin)}
-                        onWithdraw={() =>
-                            changeOwnMembership(withdrawJoinRequest)
-                        }
-                        onLeave={() => changeOwnMembership(leaveGroup)}
-                        isMembershipPending={
-                            requestToJoin.isPending ||
-                            withdrawJoinRequest.isPending ||
-                            leaveGroup.isPending
-                        }
-                    />
+                    <GroupDetailHeader group={group}>
+                        {hasHeaderActions && (
+                            <DetailHeaderActions>
+                                {membershipAction === "request" && (
+                                    <GroupSelfJoinButton
+                                        groupName={group.name}
+                                        leaderCount={leaders.length}
+                                        hasContactEmail={Boolean(
+                                            group.contactEmail,
+                                        )}
+                                        onJoin={() =>
+                                            changeOwnMembership(requestToJoin)
+                                        }
+                                        isPending={isMembershipPending}
+                                    />
+                                )}
+                                {membershipAction === "pending" && (
+                                    <GroupWithdrawRequestButton
+                                        onWithdraw={() =>
+                                            changeOwnMembership(
+                                                withdrawJoinRequest,
+                                            )
+                                        }
+                                        isPending={isMembershipPending}
+                                    />
+                                )}
+                                {membershipAction === "leave" && (
+                                    <GroupLeaveButton
+                                        groupName={group.name}
+                                        onLeave={() =>
+                                            changeOwnMembership(leaveGroup)
+                                        }
+                                        isPending={isMembershipPending}
+                                    />
+                                )}
+                                {canGiveFine && (
+                                    <GroupGiveFineButton
+                                        onGiveFine={openGiveFine}
+                                    />
+                                )}
+                                {canManage && (
+                                    <GroupEditDialog
+                                        group={group}
+                                        members={members}
+                                        canChangeType={canChangeType}
+                                        onSubmit={handleSaveGroup}
+                                        isSubmitting={updateGroup.isPending}
+                                        error={groupError}
+                                    />
+                                )}
+                                {showRestore && (
+                                    <GroupRestoreButton
+                                        onRestore={() =>
+                                            changeArchived(unarchiveGroup)
+                                        }
+                                        isPending={isArchivePending}
+                                    />
+                                )}
+                                {showArchive && (
+                                    <GroupArchiveButton
+                                        groupName={group.name}
+                                        onArchive={() =>
+                                            changeArchived(archiveGroup)
+                                        }
+                                        isPending={isArchivePending}
+                                    />
+                                )}
+                            </DetailHeaderActions>
+                        )}
+                    </GroupDetailHeader>
                 }
             >
                 <DetailLayoutNav
