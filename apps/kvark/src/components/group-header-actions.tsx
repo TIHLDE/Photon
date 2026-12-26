@@ -6,7 +6,6 @@ import {
     HandCoins,
     LogOut,
 } from "lucide-react";
-import { useState } from "react";
 
 import { ConfirmDeleteDialog } from "#/components/confirm-delete-dialog";
 
@@ -19,31 +18,20 @@ export function GroupWithdrawRequestButton({
     onWithdraw,
     isPending,
 }: GroupWithdrawRequestButtonProps) {
-    const [open, setOpen] = useState(false);
-
     return (
-        <>
-            <Button
-                variant="outline"
-                onClick={() => setOpen(true)}
-                disabled={isPending}
-            >
-                <Clock />
-                Forespørsel sendt
-            </Button>
-            <ConfirmDeleteDialog
-                open={open}
-                onOpenChange={setOpen}
-                title="Trekke tilbake forespørselen?"
-                description="Du kan sende en ny senere."
-                confirmLabel="Trekk tilbake"
-                onConfirm={() => {
-                    setOpen(false);
-                    onWithdraw();
-                }}
-                isPending={isPending}
-            />
-        </>
+        <ConfirmDeleteDialog
+            trigger={
+                <Button variant="outline" disabled={isPending}>
+                    <Clock />
+                    Forespørsel sendt
+                </Button>
+            }
+            title="Trekke tilbake forespørselen?"
+            description="Du kan sende en ny senere."
+            confirmLabel="Trekk tilbake"
+            onConfirm={onWithdraw}
+            isPending={isPending}
+        />
     );
 }
 
@@ -58,31 +46,20 @@ export function GroupLeaveButton({
     onLeave,
     isPending,
 }: GroupLeaveButtonProps) {
-    const [open, setOpen] = useState(false);
-
     return (
-        <>
-            <Button
-                variant="outline"
-                onClick={() => setOpen(true)}
-                disabled={isPending}
-            >
-                <LogOut />
-                Meld deg ut
-            </Button>
-            <ConfirmDeleteDialog
-                open={open}
-                onOpenChange={setOpen}
-                title={`Melde deg ut av «${groupName}»?`}
-                description="Du kan bli med igjen senere."
-                confirmLabel="Meld deg ut"
-                onConfirm={() => {
-                    setOpen(false);
-                    onLeave();
-                }}
-                isPending={isPending}
-            />
-        </>
+        <ConfirmDeleteDialog
+            trigger={
+                <Button variant="outline" disabled={isPending}>
+                    <LogOut />
+                    Meld deg ut
+                </Button>
+            }
+            title={`Melde deg ut av «${groupName}»?`}
+            description="Du kan bli med igjen senere."
+            confirmLabel="Meld deg ut"
+            onConfirm={onLeave}
+            isPending={isPending}
+        />
     );
 }
 
@@ -127,31 +104,20 @@ export function GroupArchiveButton({
     onArchive,
     isPending,
 }: GroupArchiveButtonProps) {
-    const [open, setOpen] = useState(false);
-
     return (
-        <>
-            <Button
-                variant="outline"
-                onClick={() => setOpen(true)}
-                disabled={isPending}
-            >
-                <Archive />
-                Arkiver
-            </Button>
-            <ConfirmDeleteDialog
-                open={open}
-                onOpenChange={setOpen}
-                title={`Arkivere «${groupName}»?`}
-                description="Gruppen flyttes til arkiverte grupper og kan ikke endres. Alle medlemmene, også du, flyttes til tidligere medlemmer, og alle bøter i gruppen slettes for godt. Bare en administrator kan gjenopprette gruppen, og da er den tom."
-                confirmLabel="Arkiver gruppe"
-                confirmationPhrase={`Jeg er helt sikker på at jeg vil arkivere ${groupName}`}
-                onConfirm={() => {
-                    setOpen(false);
-                    onArchive();
-                }}
-                isPending={isPending}
-            />
-        </>
+        <ConfirmDeleteDialog
+            trigger={
+                <Button variant="outline" disabled={isPending}>
+                    <Archive />
+                    Arkiver
+                </Button>
+            }
+            title={`Arkivere «${groupName}»?`}
+            description="Gruppen flyttes til arkiverte grupper og kan ikke endres. Alle medlemmene, også du, flyttes til tidligere medlemmer, og alle bøter i gruppen slettes for godt. Bare en administrator kan gjenopprette gruppen, og da er den tom."
+            confirmLabel="Arkiver gruppe"
+            confirmationPhrase={`Jeg er helt sikker på at jeg vil arkivere ${groupName}`}
+            onConfirm={onArchive}
+            isPending={isPending}
+        />
     );
 }

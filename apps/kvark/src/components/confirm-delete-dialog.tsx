@@ -2,18 +2,33 @@ import {
     AlertDialog,
     AlertDialogAction,
     AlertDialogCancel,
+    AlertDialogClose,
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
+    AlertDialogTrigger,
 } from "@tihlde/ui/ui/alert-dialog";
 import { Input } from "@tihlde/ui/ui/input";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactElement, type ReactNode } from "react";
 
-type ConfirmDeleteDialogProps = {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
+type ConfirmDeleteDialogProps = ConfirmDeleteContentProps &
+    (
+        | {
+              /** Knappen som åpner dialogen. Bekreftelse lukker den igjen. */
+              trigger: ReactElement;
+              open?: never;
+              onOpenChange?: never;
+          }
+        | {
+              trigger?: never;
+              open: boolean;
+              onOpenChange: (open: boolean) => void;
+          }
+    );
+
+type ConfirmDeleteContentProps = {
     /** Spørsmål som navngir det som slettes, f.eks. «Slette «Fadderuka»?». */
     title: ReactNode;
     /** Én linje om hva som forsvinner, og at det ikke kan angres. */
@@ -31,71 +46,92 @@ type ConfirmDeleteDialogProps = {
  * teksten kan si hva som faktisk skjer og knappene ser ut som resten av appen.
  */
 export function ConfirmDeleteDialog({
+    trigger,
     open,
     onOpenChange,
+    ...content
+}: ConfirmDeleteDialogProps) {
+    return (
+        <AlertDialog open={open} onOpenChange={onOpenChange}>
+            {trigger && <AlertDialogTrigger render={trigger} />}
+            <AlertDialogContent>
+                <ConfirmDeleteContent
+                    {...content}
+                    closeOnConfirm={Boolean(trigger)}
+                />
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+}
+
+function ConfirmDeleteContent({
     title,
     description,
     confirmLabel,
     onConfirm,
     isPending = false,
     confirmationPhrase,
-}: ConfirmDeleteDialogProps) {
+    closeOnConfirm,
+}: ConfirmDeleteContentProps & { closeOnConfirm: boolean }) {
     const [confirmation, setConfirmation] = useState("");
-
-    useEffect(() => {
-        if (!open) setConfirmation("");
-    }, [open]);
 
     const isConfirmationValid =
         !confirmationPhrase || confirmation === confirmationPhrase;
 
+    const action = (
+        <AlertDialogAction
+            variant="destructive"
+            disabled={isPending || !isConfirmationValid}
+            onClick={() => {
+                // Knappen er allerede deaktivert, men sjekken her
+                // gjør at frasen ikke står og faller på `disabled`.
+                if (isPending || !isConfirmationValid) return;
+                onConfirm();
+            }}
+        >
+            {confirmLabel}
+        </AlertDialogAction>
+    );
+
     return (
-        <AlertDialog open={open} onOpenChange={onOpenChange}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>{title}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {description}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                {confirmationPhrase ? (
-                    <div className="flex flex-col gap-2">
-                        <p className="text-sm font-medium">
-                            Skriv:{" "}
-                            <span className="rounded bg-muted px-1 py-0.5 font-mono">
-                                {confirmationPhrase}
-                            </span>
-                        </p>
-                        <Input
-                            value={confirmation}
-                            onChange={(event) =>
-                                setConfirmation(event.target.value)
-                            }
-                            placeholder="Skriv inn teksten over"
-                            aria-label="Bekreft handling"
-                            autoComplete="off"
-                        />
-                    </div>
-                ) : null}
-                <AlertDialogFooter>
-                    <AlertDialogCancel variant="outline" size="default">
-                        Avbryt
-                    </AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="destructive"
+        <>
+            <AlertDialogHeader>
+                <AlertDialogTitle>{title}</AlertDialogTitle>
+                <AlertDialogDescription>{description}</AlertDialogDescription>
+            </AlertDialogHeader>
+            {confirmationPhrase ? (
+                <div className="flex flex-col gap-2">
+                    <p className="text-sm font-medium">
+                        Skriv:{" "}
+                        <span className="rounded bg-muted px-1 py-0.5 font-mono">
+                            {confirmationPhrase}
+                        </span>
+                    </p>
+                    <Input
+                        value={confirmation}
+                        onChange={(event) =>
+                            setConfirmation(event.target.value)
+                        }
+                        placeholder="Skriv inn teksten over"
+                        aria-label="Bekreft handling"
+                        autoComplete="off"
+                    />
+                </div>
+            ) : null}
+            <AlertDialogFooter>
+                <AlertDialogCancel variant="outline" size="default">
+                    Avbryt
+                </AlertDialogCancel>
+                {closeOnConfirm ? (
+                    <AlertDialogClose
                         disabled={isPending || !isConfirmationValid}
-                        onClick={() => {
-                            // Knappen er allerede deaktivert, men sjekken her
-                            // gjør at frasen ikke står og faller på `disabled`.
-                            if (isPending || !isConfirmationValid) return;
-                            onConfirm();
-                        }}
-                    >
-                        {confirmLabel}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+                        render={action}
+                    />
+                ) : (
+                    action
+                )}
+            </AlertDialogFooter>
+        </>
     );
 }
 

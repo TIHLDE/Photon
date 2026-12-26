@@ -19,6 +19,12 @@ function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
     );
 }
 
+function AlertDialogClose({ ...props }: AlertDialogPrimitive.Close.Props) {
+    return (
+        <AlertDialogPrimitive.Close data-slot="alert-dialog-close" {...props} />
+    );
+}
+
 function AlertDialogPortal({ ...props }: AlertDialogPrimitive.Portal.Props) {
     return (
         <AlertDialogPrimitive.Portal
@@ -214,6 +220,7 @@ export {
     AlertDialogAction,
     AlertDialogBody,
     AlertDialogCancel,
+    AlertDialogClose,
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
