@@ -18,7 +18,7 @@ import {
     Users,
     type LucideIcon,
 } from "lucide-react";
-import { createContext, Fragment, use, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import type {
     EventDeadline,
@@ -26,143 +26,29 @@ import type {
     EventRegistrationState,
 } from "#/lib/event";
 
-type EventRegistrationCardState = {
-    registrationState: EventRegistrationState;
-    registrationOpensAt?: EventDeadline;
-    registrationOpensInLabel?: string;
-    registrationClosesAt?: EventDeadline;
-    unregisterDeadline?: EventDeadline;
-    /**
-     * Satt når medlemmet har betalt for plassen. Da forsvinner avmeldingen:
-     * systemet refunderer ikke automatisk, og API-et avviser forsøket.
-     */
-    hasPaid?: boolean;
-    paymentDeadline?: EventDeadline;
-    /**
-     * «9:32», «0:14» — tida medlemmet har igjen på å betale, som teller ned
-     * mens sida står åpen.
-     * Betalingsvinduet er kort, så en frist på klokka sier lite: det som
-     * betyr noe er hvor lenge det er til plassen gis videre. Satt til
-     * `null` når fristen allerede har gått ut.
-     */
-    paymentExpiresInLabel?: string | null;
-    /**
-     * Satt mens vi spør Vipps om betalingen som nettopp ble gjennomført.
-     * Da forsvinner både betalings- og avmeldingsknappen: betalingen er ute
-     * av medlemmets hender, og et nytt trykk ville enten startet en betaling
-     * til, eller meldt av en plass de akkurat har betalt for.
-     */
-    isConfirmingPayment?: boolean;
-    capacity: number | null;
-    registeredCount: number;
-    waitlistCount: number;
+export function EventRegistrationCard({ children }: { children: ReactNode }) {
+    return <Card>{children}</Card>;
+}
+
+type EventRegistrationCardHeaderProps = {
     price: EventPrice;
-    onRegister?: () => void;
-    onUnregister?: () => void;
-    onJoinWaitlist?: () => void;
-    onPay?: () => void;
-    /**
-     * Lenka til Facebook-gruppa for billettsalg. Settes bare når medlemmet har
-     * betalt for plassen sin og arrangementet er fullt — da finnes det noen
-     * som vil ha billetten. Med ledige plasser igjen er tilbudet bare støy.
-     */
-    ticketResaleUrl?: string;
-    /**
-     * Samme gruppe, sett fra den andre sida: satt når arrangementet er betalt
-     * og fullt, og medlemmet ikke har plass. Ventelista er én vei inn — en
-     * billett noen vil selge er den andre.
-     */
-    ticketPurchaseUrl?: string;
-    /**
-     * Satt når medlemmet ikke har godkjent arrangementsreglene. Da vises
-     * `EventRegistrationCardEventRules` i stedet for påmeldingsknappen — også
-     * før påmeldingen åpner, som er hele poenget: de skal oppdage det i god tid.
-     */
-    requiresEventRulesConsent?: boolean;
-    /**
-     * Satt når medlemmet skylder svar på en evaluering. API-et avviser
-     * påmeldingen deres uansett, så `EventRegistrationCardEvaluations`
-     * erstatter knappen på samme måte som arrangementsreglene gjør — med lenka
-     * til skjemaet, som er det eneste som løser opp.
-     */
-    hasUnansweredEvaluations?: boolean;
-    notEligibleReason?: string;
-    waitlistPosition?: number;
-    /** Satt mens en på-/avmelding er underveis, så knappen ikke kan dobbeltklikkes. */
-    isSubmitting?: boolean;
-    /**
-     * Feilmeldingen fra siste forsøk på å melde seg på eller av. Uten denne
-     * så knappen ut til å ikke gjøre noe når API-et avviste påmeldingen.
-     */
-    actionError?: string | null;
-    /**
-     * Overskriften over `actionError`. Standarden gjelder påmeldingen; en
-     * betaling som ikke lot seg starte er noe annet, og da ville «Påmeldingen
-     * gikk ikke gjennom» sendt medlemmet ut på leting etter en påmelding som
-     * er helt i orden.
-     */
-    actionErrorTitle?: string;
+    children?: ReactNode;
 };
-
-const EventRegistrationCardContext =
-    createContext<EventRegistrationCardState | null>(null);
-
-function useRegistrationCard(): EventRegistrationCardState {
-    const state = use(EventRegistrationCardContext);
-    if (!state) {
-        throw new Error("Must be used inside <EventRegistrationCard>");
-    }
-    return state;
-}
-
-// Bare tilstandene der medlemmet ellers kunne ha meldt seg på — å be noen
-// godkjenne reglene på et arrangement som er stengt hjelper ingen.
-function couldRegister({ registrationState }: EventRegistrationCardState) {
-    return (
-        registrationState === "open" ||
-        registrationState === "not-open" ||
-        registrationState === "full"
-    );
-}
-
-function isBlockedByEventRules(state: EventRegistrationCardState): boolean {
-    return state.requiresEventRulesConsent === true && couldRegister(state);
-}
-
-function isBlockedByEvaluations(state: EventRegistrationCardState): boolean {
-    return state.hasUnansweredEvaluations === true && couldRegister(state);
-}
-
-type EventRegistrationCardPartProps = {
-    children: ReactNode;
-};
-
-export function EventRegistrationCard({
-    children,
-    ...state
-}: EventRegistrationCardState & EventRegistrationCardPartProps) {
-    return (
-        <EventRegistrationCardContext value={state}>
-            <Card>{children}</Card>
-        </EventRegistrationCardContext>
-    );
-}
 
 export function EventRegistrationCardHeader({
+    price,
     children,
-}: Partial<EventRegistrationCardPartProps>) {
-    const { price } = useRegistrationCard();
-
+}: EventRegistrationCardHeaderProps) {
     return (
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
             <CardTitle>Påmelding</CardTitle>
             <div className="flex items-center gap-2">
-                {price.kind === "paid" ? (
+                {price.kind === "paid" && (
                     <Badge variant="secondary">
                         <Tag />
                         {price.label}
                     </Badge>
-                ) : null}
+                )}
                 {children}
             </div>
         </CardHeader>
@@ -171,347 +57,29 @@ export function EventRegistrationCardHeader({
 
 export function EventRegistrationCardContent({
     children,
-}: EventRegistrationCardPartProps) {
+}: {
+    children: ReactNode;
+}) {
     return (
         <CardContent className="flex flex-col gap-4">{children}</CardContent>
     );
 }
 
-export function EventRegistrationCardStatus() {
-    const state = useRegistrationCard();
-    const timeline = buildTimeline(state);
-    const { icon, message, secondary } = getStateRendering(state);
-    // Uten påmelding er både tidslinjen og «0/∞ påmeldte» bare støy.
-    const showRegistrationDetails = state.registrationState !== "no-signup";
-
-    return (
-        <>
-            {showRegistrationDetails && timeline.length >= 2 ? (
-                <RegistrationTimeline points={timeline} />
-            ) : null}
-            {showRegistrationDetails ? <RegistrationStats {...state} /> : null}
-            {message ? (
-                <InfoRow icon={icon}>
-                    <span>{message}</span>
-                    {secondary ? (
-                        <span className="text-sm text-muted-foreground">
-                            {secondary}
-                        </span>
-                    ) : null}
-                </InfoRow>
-            ) : null}
-        </>
-    );
-}
-
-export function EventRegistrationCardEventRules({
-    children,
-}: EventRegistrationCardPartProps) {
-    return isBlockedByEventRules(useRegistrationCard()) ? children : null;
-}
-
-export function EventRegistrationCardEvaluations({
-    children,
-}: EventRegistrationCardPartProps) {
-    return isBlockedByEvaluations(useRegistrationCard()) ? children : null;
-}
-
-/** Vises bare når medlemmet har fått plassen sin. */
-export function EventRegistrationCardJoined({
-    children,
-}: EventRegistrationCardPartProps) {
-    return useRegistrationCard().registrationState === "joined"
-        ? children
-        : null;
-}
-
-export function EventRegistrationCardActions() {
-    const state = useRegistrationCard();
-
-    return (
-        <>
-            {getStateRendering(state).actions}
-            {state.ticketPurchaseUrl ? (
-                <Button
-                    variant="outline"
-                    className="w-full"
-                    render={
-                        <a
-                            href={state.ticketPurchaseUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                        />
-                    }
-                >
-                    <Ticket />
-                    Sjekk om noen selger billett
-                </Button>
-            ) : null}
-            {state.actionError ? (
-                <Alert variant="destructive">
-                    <AlertCircle className="size-4" />
-                    <AlertTitle>
-                        {state.actionErrorTitle ??
-                            "Påmeldingen gikk ikke gjennom"}
-                    </AlertTitle>
-                    <AlertDescription>{state.actionError}</AlertDescription>
-                </Alert>
-            ) : null}
-        </>
-    );
-}
-
-type StateRendering = {
-    icon?: LucideIcon;
-    message?: ReactNode;
-    secondary?: ReactNode;
-    actions?: ReactNode;
+type EventRegistrationCardTimelineProps = {
+    registrationState: EventRegistrationState;
+    opensAt?: EventDeadline;
+    closesAt?: EventDeadline;
+    unregisterDeadline?: EventDeadline;
+    hasPaid: boolean;
 };
 
-function getStateRendering(props: EventRegistrationCardState): StateRendering {
-    const state = props.registrationState;
-    // Noe medlemmet må gjøre først står i veien — reglene eller en evaluering.
-    const blocked =
-        isBlockedByEventRules(props) || isBlockedByEvaluations(props);
+export function EventRegistrationCardTimeline(
+    props: EventRegistrationCardTimelineProps,
+) {
+    const points = buildTimeline(props);
+    if (points.length < 2) return null;
 
-    switch (state) {
-        case "no-signup":
-            return {
-                icon: CalendarCheck,
-                message: "Dette arrangementet har ikke påmelding",
-                secondary: "Bare møt opp.",
-            };
-
-        case "processing":
-            return {
-                icon: Hourglass,
-                message: "Behandler påmeldingen din …",
-                secondary: "Vi gir deg beskjed så snart plassen er klar.",
-            };
-
-        case "not-open":
-            return {
-                icon: AlertCircle,
-                message: `Påmelding åpner om ${props.registrationOpensInLabel ?? "en stund"}`,
-            };
-
-        case "joined":
-            return {
-                icon: CheckCircle2,
-                message: "Du har plass på arrangementet!",
-                secondary: props.hasPaid
-                    ? "Du har betalt, så plassen kan ikke meldes av."
-                    : null,
-                actions: (
-                    <>
-                        {props.ticketResaleUrl ? (
-                            <Button
-                                variant="outline"
-                                className="w-full"
-                                render={
-                                    <a
-                                        href={props.ticketResaleUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                    />
-                                }
-                            >
-                                <Ticket />
-                                Selg billetten din
-                            </Button>
-                        ) : null}
-                        {/* En betalt plass kan ikke gis fra seg — den selges
-                            videre. API-et avviser avmeldingen uansett. */}
-                        {!props.hasPaid && (
-                            <Button
-                                variant="destructive"
-                                className="w-full"
-                                onClick={props.onUnregister}
-                            >
-                                Meld deg av
-                            </Button>
-                        )}
-                    </>
-                ),
-            };
-
-        case "awaiting-payment":
-            if (props.isConfirmingPayment) {
-                return {
-                    icon: Hourglass,
-                    message: "Bekrefter betalingen …",
-                    secondary: "Vi venter på svar fra Vipps.",
-                };
-            }
-
-            return {
-                icon: CreditCard,
-                message: "Plass reservert — venter på betaling",
-                // Uten frist står plassen til arrangøren rydder opp. Da er det
-                // riktigere å si ingenting enn å dikte opp en frist.
-                secondary: paymentDeadlineText(props),
-                actions: (
-                    <>
-                        <VippsButton
-                            className="w-full"
-                            loading={props.isSubmitting}
-                            onClick={props.onPay}
-                        />
-                        <Button
-                            variant="ghost"
-                            className="w-full"
-                            disabled={props.isSubmitting}
-                            onClick={props.onUnregister}
-                        >
-                            Meld deg av
-                        </Button>
-                    </>
-                ),
-            };
-
-        case "on-waitlist":
-            return {
-                icon: Hourglass,
-                message: "Du er på venteliste",
-                secondary: props.waitlistPosition
-                    ? `Posisjon ${props.waitlistPosition}`
-                    : null,
-                actions: (
-                    <Button
-                        variant="outline"
-                        className="w-full"
-                        onClick={props.onUnregister}
-                    >
-                        Forlat venteliste
-                    </Button>
-                ),
-            };
-
-        case "closed":
-            return {
-                icon: Lock,
-                message: "Påmelding er stengt",
-            };
-
-        // Fullt stopper aldri en påmelding: det finnes alltid en venteliste, og
-        // plassen går videre til den som står først når noen melder seg av.
-        case "full":
-            return {
-                icon: AlertCircle,
-                message: "Arrangementet er fullt",
-                secondary:
-                    props.waitlistCount > 0
-                        ? `${props.waitlistCount} står på venteliste.`
-                        : "Meld deg på ventelista, så får du plassen om noen melder seg av.",
-                // Ventelista går gjennom samme påmelding, så den er stengt av
-                // samme grunn — knappen ville bare gitt en avvisning.
-                actions: blocked ? null : (
-                    <Button
-                        variant="outline"
-                        className="w-full"
-                        disabled={props.isSubmitting}
-                        onClick={() => props.onJoinWaitlist?.()}
-                    >
-                        {props.isSubmitting
-                            ? "Setter deg på ventelista …"
-                            : "Meld meg på"}
-                    </Button>
-                ),
-            };
-
-        case "not-eligible":
-            return {
-                icon: Ban,
-                message: "Du kan ikke melde deg på",
-                secondary:
-                    props.notEligibleReason ??
-                    "Dette arrangementet er ikke åpent for deg basert på årstrinn eller undergruppe.",
-            };
-
-        case "open":
-            // Varselet forklarer hvorfor, og har handlingen som låser opp
-            // påmeldingen. En knapp ved siden av ville bare blitt avvist.
-            if (blocked) return {};
-
-            return {
-                actions: (
-                    <Button
-                        className="w-full"
-                        disabled={props.isSubmitting}
-                        onClick={() => props.onRegister?.()}
-                    >
-                        {props.isSubmitting ? "Melder deg på …" : "Meld deg på"}
-                    </Button>
-                ),
-            };
-
-        default: {
-            const _exhaustive: never = state;
-            return _exhaustive;
-        }
-    }
-}
-
-/**
- * Fristteksten under «Plass reservert — venter på betaling».
- *
- * Nedtellingen står først: vinduet er på minutter, og da er «7:31 igjen» det
- * medlemmet trenger å vite. Klokkeslettet blir stående ved siden av, så
- * fristen er til å planlegge etter når det er lenge igjen.
- */
-function paymentDeadlineText(props: EventRegistrationCardState): string | null {
-    if (!props.paymentDeadline) return null;
-    // Nedtellingen kan ha passert fristen før serveren har rukket å gi plassen
-    // videre. Da er «betal innen 0 sekunder» feil — plassen er ute av
-    // medlemmets hender, og det eneste ærlige er å si det.
-    if (props.paymentExpiresInLabel === null) {
-        return "Betalingsfristen er gått ut. Plassen kan ha gått videre til neste på ventelista.";
-    }
-    if (!props.paymentExpiresInLabel) {
-        return `Betal innen ${props.paymentDeadline.day} kl. ${props.paymentDeadline.time}.`;
-    }
-    return `${props.paymentExpiresInLabel} igjen å betale (innen kl. ${props.paymentDeadline.time}).`;
-}
-
-type TimelinePoint = {
-    label: string;
-    day: string;
-    time: string;
-};
-
-function buildTimeline(props: EventRegistrationCardState): TimelinePoint[] {
-    const points: TimelinePoint[] = [];
-    if (props.registrationOpensAt) {
-        points.push({
-            label: props.registrationState === "not-open" ? "Åpner" : "Åpnet",
-            ...props.registrationOpensAt,
-        });
-    }
-    const showUnregister =
-        !props.hasPaid &&
-        (props.registrationState === "joined" ||
-            props.registrationState === "awaiting-payment");
-    if (showUnregister && props.unregisterDeadline) {
-        points.push({
-            label: "Avmelding",
-            ...props.unregisterDeadline,
-        });
-    }
-    if (props.registrationClosesAt) {
-        points.push({
-            label: props.registrationState === "closed" ? "Lukket" : "Lukker",
-            ...props.registrationClosesAt,
-        });
-    }
-    return points;
-}
-
-function RegistrationTimeline({ points }: { points: TimelinePoint[] }) {
     return (
-        // Samme oppsett på alle skjermstørrelser: første punkt helt til
-        // venstre, siste helt til høyre og en strek imellom. Punktene har
-        // `min-w-0` så teksten bryter i stedet for å presse kortet — og
-        // dermed hele sida — ut av skjermen når det er tre punkter på mobil.
         <div className="flex items-center gap-2 text-sm sm:gap-3">
             {points.map((point, i) => (
                 <Fragment key={point.label}>
@@ -539,11 +107,17 @@ function RegistrationTimeline({ points }: { points: TimelinePoint[] }) {
     );
 }
 
-function RegistrationStats({
+type EventRegistrationCardStatsProps = {
+    capacity: number | null;
+    registeredCount: number;
+    waitlistCount: number;
+};
+
+export function EventRegistrationCardStats({
     capacity,
     registeredCount,
     waitlistCount,
-}: EventRegistrationCardState) {
+}: EventRegistrationCardStatsProps) {
     const capacityLabel = capacity === null ? "∞" : String(capacity);
     const progress =
         capacity === null || capacity === 0
@@ -568,19 +142,369 @@ function RegistrationStats({
     );
 }
 
-function InfoRow({
-    icon: Icon,
+export function EventRegistrationCardNoSignup() {
+    return (
+        <StateMessage
+            icon={CalendarCheck}
+            title="Dette arrangementet har ikke påmelding"
+            description="Bare møt opp."
+        />
+    );
+}
+
+type EventRegistrationCardNotOpenProps = {
+    opensInLabel?: string;
+    children?: ReactNode;
+};
+
+export function EventRegistrationCardNotOpen({
+    opensInLabel = "en stund",
+    children,
+}: EventRegistrationCardNotOpenProps) {
+    return (
+        <>
+            <StateMessage
+                icon={AlertCircle}
+                title={`Påmelding åpner om ${opensInLabel}`}
+            />
+            {children}
+        </>
+    );
+}
+
+type EventRegistrationCardOpenProps = {
+    isBlocked: boolean;
+    isSubmitting: boolean;
+    onRegister: () => void;
+    children?: ReactNode;
+};
+
+export function EventRegistrationCardOpen({
+    isBlocked,
+    isSubmitting,
+    onRegister,
+    children,
+}: EventRegistrationCardOpenProps) {
+    return (
+        <>
+            {children}
+            {!isBlocked && (
+                <Button
+                    className="w-full"
+                    disabled={isSubmitting}
+                    onClick={onRegister}
+                >
+                    {isSubmitting ? "Melder deg på …" : "Meld deg på"}
+                </Button>
+            )}
+        </>
+    );
+}
+
+type EventRegistrationCardFullProps = {
+    waitlistCount: number;
+    isBlocked: boolean;
+    isSubmitting: boolean;
+    onJoinWaitlist: () => void;
+    children?: ReactNode;
+};
+
+export function EventRegistrationCardFull({
+    waitlistCount,
+    isBlocked,
+    isSubmitting,
+    onJoinWaitlist,
+    children,
+}: EventRegistrationCardFullProps) {
+    return (
+        <>
+            <StateMessage
+                icon={AlertCircle}
+                title="Arrangementet er fullt"
+                description={
+                    waitlistCount > 0
+                        ? `${waitlistCount} står på venteliste.`
+                        : "Meld deg på ventelista, så får du plassen om noen melder seg av."
+                }
+            />
+            {children}
+            {!isBlocked && (
+                <Button
+                    variant="outline"
+                    className="w-full"
+                    disabled={isSubmitting}
+                    onClick={onJoinWaitlist}
+                >
+                    {isSubmitting
+                        ? "Setter deg på ventelista …"
+                        : "Meld meg på"}
+                </Button>
+            )}
+        </>
+    );
+}
+
+export function EventRegistrationCardProcessing() {
+    return (
+        <StateMessage
+            icon={Hourglass}
+            title="Behandler påmeldingen din …"
+            description="Vi gir deg beskjed så snart plassen er klar."
+        />
+    );
+}
+
+type EventRegistrationCardJoinedProps = {
+    hasPaid: boolean;
+    ticketResaleUrl?: string;
+    onUnregister: () => void;
+    children?: ReactNode;
+};
+
+export function EventRegistrationCardJoined({
+    hasPaid,
+    ticketResaleUrl,
+    onUnregister,
+    children,
+}: EventRegistrationCardJoinedProps) {
+    return (
+        <>
+            <StateMessage
+                icon={CheckCircle2}
+                title="Du har plass på arrangementet!"
+                description={
+                    hasPaid
+                        ? "Du har betalt, så plassen kan ikke meldes av."
+                        : undefined
+                }
+            />
+            {children}
+            {ticketResaleUrl && (
+                <TicketGroupLink url={ticketResaleUrl}>
+                    Selg billetten din
+                </TicketGroupLink>
+            )}
+            {/* Vi refunderer ikke automatisk, og API-et avviser avmelding av
+                betalte plasser. */}
+            {!hasPaid && (
+                <Button
+                    variant="destructive"
+                    className="w-full"
+                    onClick={onUnregister}
+                >
+                    Meld deg av
+                </Button>
+            )}
+        </>
+    );
+}
+
+type EventRegistrationCardAwaitingPaymentProps = PaymentDeadlineProps & {
+    isSubmitting: boolean;
+    onPay: () => void;
+    onUnregister: () => void;
+};
+
+export function EventRegistrationCardAwaitingPayment({
+    isSubmitting,
+    onPay,
+    onUnregister,
+    ...deadline
+}: EventRegistrationCardAwaitingPaymentProps) {
+    return (
+        <>
+            <StateMessage
+                icon={CreditCard}
+                title="Plass reservert — venter på betaling"
+                description={paymentDeadlineText(deadline)}
+            />
+            <VippsButton
+                className="w-full"
+                loading={isSubmitting}
+                onClick={onPay}
+            />
+            <Button
+                variant="ghost"
+                className="w-full"
+                disabled={isSubmitting}
+                onClick={onUnregister}
+            >
+                Meld deg av
+            </Button>
+        </>
+    );
+}
+
+export function EventRegistrationCardConfirmingPayment() {
+    return (
+        <StateMessage
+            icon={Hourglass}
+            title="Bekrefter betalingen …"
+            description="Vi venter på svar fra Vipps."
+        />
+    );
+}
+
+type EventRegistrationCardOnWaitlistProps = {
+    position?: number;
+    onUnregister: () => void;
+};
+
+export function EventRegistrationCardOnWaitlist({
+    position,
+    onUnregister,
+}: EventRegistrationCardOnWaitlistProps) {
+    return (
+        <>
+            <StateMessage
+                icon={Hourglass}
+                title="Du er på venteliste"
+                description={position ? `Posisjon ${position}` : undefined}
+            />
+            <Button variant="outline" className="w-full" onClick={onUnregister}>
+                Forlat venteliste
+            </Button>
+        </>
+    );
+}
+
+export function EventRegistrationCardClosed() {
+    return <StateMessage icon={Lock} title="Påmelding er stengt" />;
+}
+
+export function EventRegistrationCardNotEligible({
+    reason = "Dette arrangementet er ikke åpent for deg basert på årstrinn eller undergruppe.",
+}: {
+    reason?: string;
+}) {
+    return (
+        <StateMessage
+            icon={Ban}
+            title="Du kan ikke melde deg på"
+            description={reason}
+        />
+    );
+}
+
+export function EventRegistrationCardTicketPurchase({ url }: { url: string }) {
+    return (
+        <TicketGroupLink url={url}>
+            Sjekk om noen selger billett
+        </TicketGroupLink>
+    );
+}
+
+type EventRegistrationCardErrorProps = {
+    title?: string;
+    children: ReactNode;
+};
+
+export function EventRegistrationCardError({
+    title = "Påmeldingen gikk ikke gjennom",
+    children,
+}: EventRegistrationCardErrorProps) {
+    return (
+        <Alert variant="destructive">
+            <AlertCircle className="size-4" />
+            <AlertTitle>{title}</AlertTitle>
+            <AlertDescription>{children}</AlertDescription>
+        </Alert>
+    );
+}
+
+type StateMessageProps = {
+    icon: LucideIcon;
+    title: string;
+    description?: string | null;
+};
+
+function StateMessage({ icon: Icon, title, description }: StateMessageProps) {
+    return (
+        <div className="flex items-start gap-2 text-sm">
+            <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <div className="flex min-w-0 flex-col gap-1">
+                <span>{title}</span>
+                {description && (
+                    <span className="text-sm text-muted-foreground">
+                        {description}
+                    </span>
+                )}
+            </div>
+        </div>
+    );
+}
+
+function TicketGroupLink({
+    url,
     children,
 }: {
-    icon?: LucideIcon;
+    url: string;
     children: ReactNode;
 }) {
     return (
-        <div className="flex items-start gap-2 text-sm">
-            {Icon ? (
-                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            ) : null}
-            <div className="flex min-w-0 flex-col gap-1">{children}</div>
-        </div>
+        <Button
+            variant="outline"
+            className="w-full"
+            render={<a href={url} target="_blank" rel="noreferrer" />}
+        >
+            <Ticket />
+            {children}
+        </Button>
     );
+}
+
+type PaymentDeadlineProps = {
+    deadline?: EventDeadline;
+    /** `null` når fristen har gått ut. */
+    expiresInLabel?: string | null;
+};
+
+function paymentDeadlineText({
+    deadline,
+    expiresInLabel,
+}: PaymentDeadlineProps): string | null {
+    if (!deadline) return null;
+    // Nedtellingen kan passere fristen før serveren har behandlet den.
+    if (expiresInLabel === null) {
+        return "Betalingsfristen er gått ut. Plassen kan ha gått videre til neste på ventelista.";
+    }
+    if (!expiresInLabel) {
+        return `Betal innen ${deadline.day} kl. ${deadline.time}.`;
+    }
+    return `${expiresInLabel} igjen å betale (innen kl. ${deadline.time}).`;
+}
+
+type TimelinePoint = {
+    label: string;
+    day: string;
+    time: string;
+};
+
+function buildTimeline(
+    props: EventRegistrationCardTimelineProps,
+): TimelinePoint[] {
+    const points: TimelinePoint[] = [];
+    if (props.opensAt) {
+        points.push({
+            label: props.registrationState === "not-open" ? "Åpner" : "Åpnet",
+            ...props.opensAt,
+        });
+    }
+    const showUnregister =
+        !props.hasPaid &&
+        (props.registrationState === "joined" ||
+            props.registrationState === "awaiting-payment");
+    if (showUnregister && props.unregisterDeadline) {
+        points.push({
+            label: "Avmelding",
+            ...props.unregisterDeadline,
+        });
+    }
+    if (props.closesAt) {
+        points.push({
+            label: props.registrationState === "closed" ? "Lukket" : "Lukker",
+            ...props.closesAt,
+        });
+    }
+    return points;
 }

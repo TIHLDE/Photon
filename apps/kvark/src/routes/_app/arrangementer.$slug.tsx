@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
     useInfiniteQuery,
@@ -67,13 +67,23 @@ import { EventEvaluationNotice } from "#/components/event-evaluation-notice";
 import { EventReactions } from "#/components/event-reactions";
 import {
     EventRegistrationCard,
-    EventRegistrationCardActions,
+    EventRegistrationCardAwaitingPayment,
+    EventRegistrationCardClosed,
+    EventRegistrationCardConfirmingPayment,
     EventRegistrationCardContent,
-    EventRegistrationCardEvaluations,
-    EventRegistrationCardEventRules,
+    EventRegistrationCardError,
+    EventRegistrationCardFull,
     EventRegistrationCardHeader,
     EventRegistrationCardJoined,
-    EventRegistrationCardStatus,
+    EventRegistrationCardNoSignup,
+    EventRegistrationCardNotEligible,
+    EventRegistrationCardNotOpen,
+    EventRegistrationCardOnWaitlist,
+    EventRegistrationCardOpen,
+    EventRegistrationCardProcessing,
+    EventRegistrationCardStats,
+    EventRegistrationCardTicketPurchase,
+    EventRegistrationCardTimeline,
 } from "#/components/event-registration-card";
 import { EventRulesConsent } from "#/components/event-rules-consent";
 import { IconActionButton } from "#/components/icon-action-button";
@@ -99,24 +109,15 @@ import {
     TICKET_RESALE_GROUP_URL,
 } from "#/lib/event";
 
-/**
- * Merket vi henger på `returnUrl` når medlemmet sendes til Vipps, så sida
- * kjenner igjen at den er kommet tilbake derfra.
- */
 const VIPPS_RETURN_PARAM = "betaling";
 
-/** Adressa Vipps skal sende medlemmet tilbake til — denne sida, merket. */
 function vippsReturnUrl(): string {
     const url = new URL(window.location.href);
     url.searchParams.set(VIPPS_RETURN_PARAM, "vipps");
     return url.toString();
 }
 
-/**
- * Sier fra om vi nettopp kom tilbake fra Vipps — én gang. Merket fjernes fra
- * adressa med det samme: det hører til turen, ikke til sida, og skal ikke bli
- * med videre i en bokmerket lenke eller en oppfriskning.
- */
+/** Fjerner merket med det samme, så det ikke blir med i bokmerker og lenker. */
 function consumeVippsReturn(): boolean {
     if (typeof window === "undefined") return false;
 
@@ -132,11 +133,7 @@ function consumeVippsReturn(): boolean {
     return true;
 }
 
-/**
- * Hvor mange ganger vi spør Vipps før vi gir opp, og hvor lenge vi venter
- * mellom forsøkene. Et svar kommer normalt på første forsøk; resten er til for
- * de gangene medlemmet er raskere tilbake enn Vipps rekker å bli ferdig.
- */
+// Medlemmet kan være tilbake før Vipps er ferdig med betalingen.
 const PAYMENT_CONFIRM_ATTEMPTS = 6;
 const PAYMENT_CONFIRM_RETRY_MS = 2_000;
 
@@ -150,11 +147,7 @@ function EventDetailPage() {
     const { slug } = Route.useParams();
     const navigate = useNavigate();
 
-    // En fersk påmelding ligger som «pending» til serveren har avgjort plass
-    // eller venteliste. Vi poller til den er avklart, ellers ville brukeren
-    // blitt stående i behandling til de lastet siden på nytt. Intervallet
-    // trappes ned med hvor lenge den har stått — se
-    // `registrationPollInterval`.
+    // «pending» til serveren har behandlet påmeldingen.
     const pendingSinceRef = useRef<number | null>(null);
     const { data: event, refetch: refetchEvent } = useSuspenseQuery({
         ...getEventByIdQuery(slug),
@@ -168,24 +161,16 @@ function EventDetailPage() {
                 Date.now() - pendingSinceRef.current,
             );
         },
-        // Pollingen står ellers stille når fanen ikke er i forgrunnen, og en
-        // bruker som bytter fane mens vi behandler ville kommet tilbake til
-        // «Behandler påmeldingen din …» som aldri gikk videre.
         refetchIntervalInBackground: true,
     });
     const { data: session } = useQuery(authQueryOptions);
 
-    // Same rule as the API: the permission (a group-scoped one counts), or
-    // having created the event.
     const isAdmin = useCanActOnResource([
         "events:update",
         "events:manage",
         "events:delete",
     ])(event.createdById);
 
-    // Deltakerlisten er for medlemmer som selv kan melde seg på: den som kan
-    // stille i rommet får se hvem andre som kommer. Utloggede og alumner får
-    // antallet fra arrangementet selv, og ville bare fått 401/tomt her.
     const canRegisterSelf = usePermission("events:registrations:create");
     const canSeeRegistrants =
         Boolean(session) &&
@@ -202,15 +187,9 @@ function EventDetailPage() {
         enabled: canSeeRegistrants,
     });
 
-    // Deltakerlista teller bare avklarte påmeldinger, og en fersk påmelding er
-    // `pending` til køen har gitt den plass eller venteliste. Invalideringen
-    // som skjer i det påmeldingen sendes treffer derfor et svar uten en selv.
-    // Vi spør på nytt i det statusen faktisk lander (#658).
-    //
-    // Utløseren er en hvilken som helst endring i egen status, ikke bare
-    // overgangen fra `pending`: løser køen plassen raskt nok, rekker aldri
-    // arrangementet å bli hentet med `pending`, og en regel som krevde å ha
-    // sett den ville stått over nettopp det tilfellet.
+    // Lista teller bare avklarte påmeldinger, så invalideringen ved påmelding
+    // kommer for tidlig (#658). Vi krever ikke å ha sett `pending`, fordi køen kan
+    // være ferdig før vi rekker å hente den.
     const queryClient = useQueryClient();
     const registrationStatus = event.registration?.status ?? null;
     const previousStatusRef = useRef<string | null | undefined>(undefined);
@@ -218,18 +197,12 @@ function EventDetailPage() {
         const previous = previousStatusRef.current;
         previousStatusRef.current = registrationStatus;
 
-        // Første visning: ingen overgang å reagere på, og lista er allerede
-        // fersk. Uten dette hadde hvert sidebesøk kostet en ekstra henting.
         if (previous === undefined || previous === registrationStatus) return;
-        // «pending» er ikke et svar ennå — lista er uendret til køen har tatt
-        // stilling, og vi venter på neste overgang.
         if (registrationStatus === "pending") return;
 
         void invalidateEventRegistrations(queryClient, event.id);
     }, [registrationStatus, event.id, queryClient]);
 
-    // Et arrangement som er åpnet for alumni kan meldes på av folk uten
-    // påmeldingsretten, og de trenger avhukingen like mye som medlemmene.
     const eventRules = useEventRulesConsent(event.openToAlumni);
     const registerMutation = useMutation(registerForEventMutation);
     const unregisterMutation = useMutation(unregisterFromEventMutation);
@@ -237,15 +210,10 @@ function EventDetailPage() {
     const confirmPaymentMutation = useMutation(confirmEventPaymentMutation);
     const favoriteMutation = useMutation(updateFavoriteEventMutation);
 
-    // Arrangementet sier ikke selv om det er en favoritt, så favorittlisten —
-    // som uansett ligger i cachen fra profilen — avgjør det.
     const { data: favorites } = useQuery({
         ...getFavoriteEventsQuery(),
         enabled: Boolean(session),
     });
-    // Evalueringer man skylder svar på sperrer påmeldingen i API-et. Uten
-    // dette møtte medlemmet sperren som en feilmelding etter at de hadde
-    // trykket, uten lenke til skjemaet som løser den opp.
     const { data: pendingEvaluations } = useQuery({
         ...getUnansweredEvaluationsQuery(),
         enabled: Boolean(session),
@@ -255,12 +223,7 @@ function EventDetailPage() {
     );
     const organizerSlug = event.organizer?.slug;
 
-    // Klokka som teller ned mot at påmeldingen åpner. Uten den sto både
-    // «åpner om …» og selve tilstanden stille til siden ble lastet på nytt.
     const now = useNow(event.registrationStart);
-    // Betalingsfristen har sin egen klokke: den løper i et helt annet vindu
-    // enn påmeldingsåpningen, og en felles klokke ville stått stille i det
-    // ene tilfellet mens den tikket i det andre.
     const paymentExpiresAt = event.registration?.paymentExpiresAt ?? null;
     const paymentNow = useNow(paymentExpiresAt);
     const paymentExpiresInLabel = paymentExpiresAt
@@ -282,10 +245,7 @@ function EventDetailPage() {
     );
     const isOnWaitlist = registrationState === "on-waitlist";
     const [confirmUnregister, setConfirmUnregister] = useState(false);
-    // Tallene i kortet — plasser og venteliste — er fra før påmeldingen åpnet,
-    // og på et populært arrangement er de utdaterte i samme sekund. Vi henter
-    // arrangementet på nytt i det klokka passerer åpningen, så knappen som
-    // dukker opp står ved siden av riktige tall.
+    // Plasser og venteliste er utdaterte i det påmeldingen åpner.
     const wasNotOpenRef = useRef(false);
     useEffect(() => {
         if (registrationState === "not-open") {
@@ -297,10 +257,6 @@ function EventDetailPage() {
         void refetchEvent();
     }, [registrationState, refetchEvent]);
 
-    // Når betalingsfristen løper ut mens sida står åpen, er plassen allerede
-    // på vei videre til neste på ventelista. Vi henter arrangementet på nytt
-    // i samme øyeblikk, så kortet viser den plassen medlemmet faktisk har —
-    // ikke en Vipps-knapp som API-et vil avvise.
     const paymentExpiredRef = useRef(false);
     useEffect(() => {
         if (paymentExpiresInLabel !== null) {
@@ -312,10 +268,8 @@ function EventDetailPage() {
         void refetchEvent();
     }, [paymentExpiresInLabel, refetchEvent]);
 
-    // Vipps sender medlemmet tilbake i det de har godkjent i appen — som
-    // regel før webhooken som registrerer betalingen har rukket fram. Uten
-    // dette landet de på «venter på betaling» og måtte laste sida på nytt til
-    // webhooken tilfeldigvis kom. Vi spør heller Vipps direkte.
+    // Medlemmet er som regel tilbake før webhooken som registrerer betalingen,
+    // så vi spør Vipps direkte.
     const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
     useEffect(() => {
         if (consumeVippsReturn()) setIsConfirmingPayment(true);
@@ -333,15 +287,10 @@ function EventDetailPage() {
             try {
                 status = (await confirmPayment({ eventId: event.id })).status;
             } catch {
-                // Nettverket eller API-et svikta. Det er ikke et svar om
-                // betalingen, så vi behandler det som «vet ikke ennå».
                 status = null;
             }
             if (cancelled) return;
 
-            // «pending» er det eneste som er verdt å vente på: betalingen er
-            // underveis hos Vipps. Alt annet er et svar, og da er
-            // arrangementet selv fasiten på hva medlemmet sitter igjen med.
             const keepWaiting = status === null || status === "pending";
             if (keepWaiting && attempt + 1 < PAYMENT_CONFIRM_ATTEMPTS) {
                 timeout = setTimeout(
@@ -363,8 +312,6 @@ function EventDetailPage() {
         };
     }, [isConfirmingPayment, event.id, confirmPayment, refetchEvent]);
 
-    // Feil fra på- eller avmelding. Uten dette så knappen ut til å ikke gjøre
-    // noe når API-et avviste forsøket.
     const failedAction =
         registerMutation.error ?? unregisterMutation.error ?? payMutation.error;
     const registrationError = failedAction
@@ -373,9 +320,26 @@ function EventDetailPage() {
 
     const price = formatEventPrice(event.isPaidEvent, event.payInfo?.price);
     const registeredCount = event.registeredCount;
-    // Fullt = ingen ledige plasser igjen. Medlemmet holder selv en av dem, så
-    // dette kan ikke leses av `registrationState`, som står på «joined».
+    // Kan ikke leses av `registrationState`: den er «joined» også når det er fullt.
     const isFull = event.capacity != null && registeredCount >= event.capacity;
+    const hasPaid = event.registration?.hasPaid ?? false;
+    const canBuyResoldTicket =
+        event.isPaidEvent &&
+        isFull &&
+        (registrationState === "full" ||
+            registrationState === "on-waitlist" ||
+            registrationState === "closed");
+    const isSubmitting =
+        registerMutation.isPending ||
+        unregisterMutation.isPending ||
+        // `onSuccess` sender medlemmet til Vipps, så knappen er opptatt til
+        // siden er forlatt.
+        payMutation.isPending ||
+        payMutation.isSuccess;
+    // API-et avviser påmeldingen så lenge noe av dette mangler.
+    const hasUnansweredEvaluations = (pendingEvaluations?.length ?? 0) > 0;
+    const isRegistrationBlocked =
+        eventRules.mustAccept || hasUnansweredEvaluations;
     const registrants = (registrationPages?.pages ?? []).flatMap((page) =>
         page.registeredUsers.map((u) => ({
             id: u.id,
@@ -384,13 +348,9 @@ function EventDetailPage() {
         })),
     );
     const registrantsTotalCount = registrationPages?.pages[0]?.totalCount;
-    // API-et gir `nextPage` også for siden etter den siste (sidetallene er
-    // nullbaserte, grensen er ikke), så antallet avgjør når vi er ferdige.
     const hasMoreRegistrants =
         hasNextPage && registrants.length < (registrantsTotalCount ?? 0);
 
-    // Kun steder som er valgt fra adressesøket har koordinater, og bare de
-    // blir en kartlenke.
     const locationLabel = event.location ?? "";
     const mapsUrls = buildMapsUrls({
         label: locationLabel,
@@ -403,9 +363,6 @@ function EventDetailPage() {
         locationLabel
     );
 
-    // Hvem som er prioritert avgjør om det er verdt å melde seg på i det hele
-    // tatt, så det står i detaljene sammen med de andre forbeholdene.
-    // Enkeltpersoner står ikke her: den lista er bare for arrangøren.
     const priorityLabels = priorityPoolLabels(event.priorityPools ?? []);
 
     const calendarUrl = buildGoogleCalendarUrl({
@@ -420,8 +377,7 @@ function EventDetailPage() {
             navigate({ to: "/login", search: { redirectTo: location.href } });
             return;
         }
-        // Bildesamtykket ligger på profilen, så påmeldingen sender det ikke —
-        // API-et henter kontoinnstillingen selv.
+        // API-et henter bildesamtykket fra profilen selv.
         registerMutation.mutate({ eventId: event.id });
     }
 
@@ -430,12 +386,8 @@ function EventDetailPage() {
         setConfirmUnregister(false);
     }
 
-    // Nettleseren fryser siden når vi sender medlemmet til Vipps, og gir den
-    // tilbake akkurat slik den var hvis de trykker «tilbake». Uten dette sto
-    // knappen igjen som opptatt, og en betaling som ble avbrutt underveis lyste
-    // rødt som om noe hadde gått galt. Vi nullstiller derfor betalingen og
-    // henter arrangementet på nytt, så kortet viser tilstanden slik den faktisk
-    // er nå.
+    // «Tilbake» fra Vipps gjenoppretter siden slik den var, med betalingen
+    // fortsatt markert som pågående.
     const resetPayment = payMutation.reset;
     useEffect(() => {
         function handlePageShow(pageEvent: PageTransitionEvent) {
@@ -448,9 +400,6 @@ function EventDetailPage() {
         return () => window.removeEventListener("pageshow", handlePageShow);
     }, [resetPayment, refetchEvent]);
 
-    // Betalingen skjer hos Vipps: vi ber API-et om en kasse og sender
-    // medlemmet dit. `returnUrl` er siden de står på, så de kommer tilbake hit
-    // med betalingen registrert.
     function handlePay() {
         payMutation.mutate(
             {
@@ -466,6 +415,141 @@ function EventDetailPage() {
                 },
             },
         );
+    }
+
+    function renderRegistrationState(): ReactNode {
+        const blockers = (
+            <>
+                {eventRules.mustAccept && (
+                    <EventRulesConsent
+                        variant="inline"
+                        message={
+                            registrationState === "not-open"
+                                ? "Gjør det nå, så er du klar når påmeldingen åpner."
+                                : "Huk av, så kan du melde deg på med én gang."
+                        }
+                        onAccept={eventRules.acceptEventRules}
+                        isSubmitting={eventRules.isSubmitting}
+                        error={eventRules.error}
+                    />
+                )}
+                {hasUnansweredEvaluations && (
+                    <EventEvaluationNotice
+                        evaluations={pendingEvaluations ?? []}
+                    />
+                )}
+            </>
+        );
+
+        switch (registrationState) {
+            case "no-signup":
+                return <EventRegistrationCardNoSignup />;
+
+            case "not-open":
+                return (
+                    <EventRegistrationCardNotOpen
+                        opensInLabel={
+                            event.registrationStart
+                                ? formatTimeUntil(event.registrationStart, now)
+                                : undefined
+                        }
+                    >
+                        {blockers}
+                    </EventRegistrationCardNotOpen>
+                );
+
+            case "open":
+                return (
+                    <EventRegistrationCardOpen
+                        isBlocked={isRegistrationBlocked}
+                        isSubmitting={isSubmitting}
+                        onRegister={handleRegister}
+                    >
+                        {blockers}
+                    </EventRegistrationCardOpen>
+                );
+
+            case "full":
+                return (
+                    <EventRegistrationCardFull
+                        waitlistCount={event.waitlistCount}
+                        isBlocked={isRegistrationBlocked}
+                        isSubmitting={isSubmitting}
+                        // Ventelista bruker samme påmelding.
+                        onJoinWaitlist={handleRegister}
+                    >
+                        {blockers}
+                    </EventRegistrationCardFull>
+                );
+
+            case "processing":
+                return <EventRegistrationCardProcessing />;
+
+            case "joined":
+                return (
+                    <EventRegistrationCardJoined
+                        hasPaid={hasPaid}
+                        // Med ledige plasser finnes det ingen kjøper.
+                        ticketResaleUrl={
+                            hasPaid && isFull
+                                ? TICKET_RESALE_GROUP_URL
+                                : undefined
+                        }
+                        onUnregister={() => setConfirmUnregister(true)}
+                    >
+                        <AllergyNudge eventId={event.id} hasPaid={hasPaid} />
+                        <EventQrDialog
+                            title={event.title}
+                            registrantName={session?.user?.name ?? "Deltaker"}
+                            userId={session?.user?.id}
+                            trigger={
+                                <Button className="w-full">
+                                    <QrCode />
+                                    Påmeldingsbevis
+                                </Button>
+                            }
+                        />
+                    </EventRegistrationCardJoined>
+                );
+
+            case "awaiting-payment":
+                return isConfirmingPayment ? (
+                    <EventRegistrationCardConfirmingPayment />
+                ) : (
+                    <EventRegistrationCardAwaitingPayment
+                        deadline={
+                            paymentExpiresAt
+                                ? toEventDeadline(paymentExpiresAt)
+                                : undefined
+                        }
+                        expiresInLabel={paymentExpiresInLabel}
+                        isSubmitting={isSubmitting}
+                        onPay={handlePay}
+                        onUnregister={() => setConfirmUnregister(true)}
+                    />
+                );
+
+            case "on-waitlist":
+                return (
+                    <EventRegistrationCardOnWaitlist
+                        position={
+                            event.registration?.waitlistPosition ?? undefined
+                        }
+                        onUnregister={() => setConfirmUnregister(true)}
+                    />
+                );
+
+            case "closed":
+                return <EventRegistrationCardClosed />;
+
+            case "not-eligible":
+                return <EventRegistrationCardNotEligible />;
+
+            default: {
+                const _exhaustive: never = registrationState;
+                return _exhaustive;
+            }
+        }
     }
 
     return (
@@ -511,8 +595,6 @@ function EventDetailPage() {
                                 <IconActionButton
                                     icon={Star}
                                     variant={isFavorite ? "favorite" : "ghost"}
-                                    // Favoritt er også påmeldingsvarselet, så
-                                    // knappen sier hva den faktisk gjør.
                                     label={
                                         isFavorite
                                             ? "Fjern fra favoritter – skrur av varselet"
@@ -638,93 +720,8 @@ function EventDetailPage() {
                         hasPriority={priorityLabels.length > 0}
                     />
 
-                    <EventRegistrationCard
-                        registrationState={registrationState}
-                        registrationOpensAt={
-                            event.registrationStart
-                                ? toEventDeadline(event.registrationStart)
-                                : undefined
-                        }
-                        registrationOpensInLabel={
-                            registrationState === "not-open" &&
-                            event.registrationStart
-                                ? formatTimeUntil(event.registrationStart, now)
-                                : undefined
-                        }
-                        registrationClosesAt={
-                            event.registrationEnd
-                                ? toEventDeadline(event.registrationEnd)
-                                : undefined
-                        }
-                        unregisterDeadline={
-                            event.cancellationDeadline
-                                ? toEventDeadline(event.cancellationDeadline)
-                                : undefined
-                        }
-                        hasPaid={event.registration?.hasPaid ?? false}
-                        paymentDeadline={
-                            paymentExpiresAt
-                                ? toEventDeadline(paymentExpiresAt)
-                                : undefined
-                        }
-                        paymentExpiresInLabel={paymentExpiresInLabel}
-                        isConfirmingPayment={isConfirmingPayment}
-                        capacity={event.capacity}
-                        registeredCount={registeredCount}
-                        waitlistCount={event.waitlistCount}
-                        price={price}
-                        onRegister={handleRegister}
-                        // Ventelista er samme påmelding: serveren avgjør om
-                        // det ble plass eller kø.
-                        onJoinWaitlist={handleRegister}
-                        onUnregister={() => setConfirmUnregister(true)}
-                        onPay={handlePay}
-                        isSubmitting={
-                            registerMutation.isPending ||
-                            unregisterMutation.isPending ||
-                            // Vipps-omdirigeringen skjer i `onSuccess`, så
-                            // knappen skal stå som opptatt helt til nettleseren
-                            // faktisk har forlatt siden.
-                            payMutation.isPending ||
-                            payMutation.isSuccess
-                        }
-                        actionError={registrationError}
-                        actionErrorTitle={
-                            payMutation.error
-                                ? "Betalingen kunne ikke startes"
-                                : undefined
-                        }
-                        hasUnansweredEvaluations={
-                            (pendingEvaluations?.length ?? 0) > 0
-                        }
-                        requiresEventRulesConsent={eventRules.mustAccept}
-                        waitlistPosition={
-                            event.registration?.waitlistPosition ?? undefined
-                        }
-                        // Har man betalt for plassen sin, er billetten noe man
-                        // kan bli sittende igjen med. Da tilbyr vi samme utvei
-                        // som før: legg den ut i Facebook-gruppa. Men bare når
-                        // arrangementet er fullt — er det ledige plasser igjen,
-                        // finnes det ingen kjøper, og tilbudet er bare støy.
-                        ticketResaleUrl={
-                            event.registration?.hasPaid && isFull
-                                ? TICKET_RESALE_GROUP_URL
-                                : undefined
-                        }
-                        // Og motsatt vei: er et betalt arrangement fullt, er en
-                        // billett noen selger den eneste veien inn utenom
-                        // ventelista — også etter at påmeldingen har stengt.
-                        ticketPurchaseUrl={
-                            event.isPaidEvent &&
-                            isFull &&
-                            (registrationState === "full" ||
-                                registrationState === "on-waitlist" ||
-                                registrationState === "closed")
-                                ? TICKET_RESALE_GROUP_URL
-                                : undefined
-                        }
-                    >
-                        <EventRegistrationCardHeader>
+                    <EventRegistrationCard>
+                        <EventRegistrationCardHeader price={price}>
                             {canSeeRegistrants ? (
                                 <EventRegistrantsDialog
                                     title={event.title}
@@ -748,47 +745,57 @@ function EventDetailPage() {
                             ) : null}
                         </EventRegistrationCardHeader>
                         <EventRegistrationCardContent>
-                            <EventRegistrationCardStatus />
-                            <EventRegistrationCardEventRules>
-                                <EventRulesConsent
-                                    variant="inline"
-                                    message={
-                                        registrationState === "not-open"
-                                            ? "Gjør det nå, så er du klar når påmeldingen åpner."
-                                            : "Huk av, så kan du melde deg på med én gang."
-                                    }
-                                    onAccept={eventRules.acceptEventRules}
-                                    isSubmitting={eventRules.isSubmitting}
-                                    error={eventRules.error}
+                            {registrationState !== "no-signup" && (
+                                <>
+                                    <EventRegistrationCardTimeline
+                                        registrationState={registrationState}
+                                        opensAt={
+                                            event.registrationStart
+                                                ? toEventDeadline(
+                                                      event.registrationStart,
+                                                  )
+                                                : undefined
+                                        }
+                                        closesAt={
+                                            event.registrationEnd
+                                                ? toEventDeadline(
+                                                      event.registrationEnd,
+                                                  )
+                                                : undefined
+                                        }
+                                        unregisterDeadline={
+                                            event.cancellationDeadline
+                                                ? toEventDeadline(
+                                                      event.cancellationDeadline,
+                                                  )
+                                                : undefined
+                                        }
+                                        hasPaid={hasPaid}
+                                    />
+                                    <EventRegistrationCardStats
+                                        capacity={event.capacity}
+                                        registeredCount={registeredCount}
+                                        waitlistCount={event.waitlistCount}
+                                    />
+                                </>
+                            )}
+                            {renderRegistrationState()}
+                            {canBuyResoldTicket && (
+                                <EventRegistrationCardTicketPurchase
+                                    url={TICKET_RESALE_GROUP_URL}
                                 />
-                            </EventRegistrationCardEventRules>
-                            <EventRegistrationCardEvaluations>
-                                <EventEvaluationNotice
-                                    evaluations={pendingEvaluations ?? []}
-                                />
-                            </EventRegistrationCardEvaluations>
-                            <EventRegistrationCardJoined>
-                                <AllergyNudge
-                                    eventId={event.id}
-                                    hasPaid={
-                                        event.registration?.hasPaid ?? false
+                            )}
+                            {registrationError && (
+                                <EventRegistrationCardError
+                                    title={
+                                        payMutation.error
+                                            ? "Betalingen kunne ikke startes"
+                                            : undefined
                                     }
-                                />
-                                <EventQrDialog
-                                    title={event.title}
-                                    registrantName={
-                                        session?.user?.name ?? "Deltaker"
-                                    }
-                                    userId={session?.user?.id}
-                                    trigger={
-                                        <Button className="w-full">
-                                            <QrCode />
-                                            Påmeldingsbevis
-                                        </Button>
-                                    }
-                                />
-                            </EventRegistrationCardJoined>
-                            <EventRegistrationCardActions />
+                                >
+                                    {registrationError}
+                                </EventRegistrationCardError>
+                            )}
                         </EventRegistrationCardContent>
                     </EventRegistrationCard>
 
@@ -845,11 +852,7 @@ function EventDetailPage() {
     );
 }
 
-/**
- * Navnet til kontaktpersonen, med kontaktinfoen under. Arrangørens egen
- * kontaktinfo går foran e-posten. Begge er null for utloggede, som bare får
- * navnet — profilsiden krever dessuten innlogging, så da blir det ren tekst.
- */
+/** Utloggede får ikke kontaktinfo, og profilsiden krever innlogging. */
 function ContactValue({
     person,
     info,
