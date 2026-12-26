@@ -147,7 +147,7 @@ function EventDetailPage() {
     const { slug } = Route.useParams();
     const navigate = useNavigate();
 
-    // «pending» til serveren har avgjort plass eller venteliste.
+    // «pending» til serveren har behandlet påmeldingen.
     const pendingSinceRef = useRef<number | null>(null);
     const { data: event, refetch: refetchEvent } = useSuspenseQuery({
         ...getEventByIdQuery(slug),
@@ -188,8 +188,8 @@ function EventDetailPage() {
     });
 
     // Lista teller bare avklarte påmeldinger, så invalideringen ved påmelding
-    // kommer for tidlig (#658). Vi reagerer på enhver statusendring, fordi køen
-    // kan avgjøre plassen før vi rekker å hente `pending`.
+    // kommer for tidlig (#658). Vi krever ikke å ha sett `pending`, fordi køen kan
+    // være ferdig før vi rekker å hente den.
     const queryClient = useQueryClient();
     const registrationStatus = event.registration?.status ?? null;
     const previousStatusRef = useRef<string | null | undefined>(undefined);
@@ -475,7 +475,7 @@ function EventDetailPage() {
                         waitlistCount={event.waitlistCount}
                         isBlocked={isRegistrationBlocked}
                         isSubmitting={isSubmitting}
-                        // Samme påmelding: serveren avgjør om det blir plass eller kø.
+                        // Ventelista bruker samme påmelding.
                         onJoinWaitlist={handleRegister}
                     >
                         {blockers}
