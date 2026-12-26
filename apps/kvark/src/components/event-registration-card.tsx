@@ -467,9 +467,8 @@ function paymentDeadlineText({
     deadline,
     expiresInLabel,
 }: PaymentDeadlineProps): string | null {
-    // Uten frist står plassen til arrangøren rydder opp.
     if (!deadline) return null;
-    // Nedtellingen kan passere fristen før serveren har gitt plassen videre.
+    // Nedtellingen kan passere fristen før serveren har behandlet den.
     if (expiresInLabel === null) {
         return "Betalingsfristen er gått ut. Plassen kan ha gått videre til neste på ventelista.";
     }

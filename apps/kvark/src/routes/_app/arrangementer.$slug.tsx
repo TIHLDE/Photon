@@ -165,14 +165,12 @@ function EventDetailPage() {
     });
     const { data: session } = useQuery(authQueryOptions);
 
-    // Same rule as the API.
     const isAdmin = useCanActOnResource([
         "events:update",
         "events:manage",
         "events:delete",
     ])(event.createdById);
 
-    // Utloggede og alumner får 401 eller tom liste fra API-et.
     const canRegisterSelf = usePermission("events:registrations:create");
     const canSeeRegistrants =
         Boolean(session) &&
@@ -259,7 +257,7 @@ function EventDetailPage() {
         void refetchEvent();
     }, [registrationState, refetchEvent]);
 
-    // Når fristen går ut, gir serveren plassen videre til neste på ventelista.
+    // Når fristen går ut, blir plassen enten gitt videre eller fristen forlenget.
     const paymentExpiredRef = useRef(false);
     useEffect(() => {
         if (paymentExpiresInLabel !== null) {
@@ -351,7 +349,6 @@ function EventDetailPage() {
         })),
     );
     const registrantsTotalCount = registrationPages?.pages[0]?.totalCount;
-    // API-et gir `nextPage` også etter siste side, så antallet avgjør.
     const hasMoreRegistrants =
         hasNextPage && registrants.length < (registrantsTotalCount ?? 0);
 
