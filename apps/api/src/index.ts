@@ -9,7 +9,7 @@ if (env.NODE_ENV !== "test") {
 
     const { createApp } = await import("./app");
     const app = await createApp();
-    const { serveStatic } = await import("hono/bun");
+    const { serveStatic } = await import("@hono/bun");
     app.get("/static/*", serveStatic({ root: "./" }));
 
     Bun.serve({

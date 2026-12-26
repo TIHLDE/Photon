@@ -1,6 +1,7 @@
 import { schema } from "@photon/db";
 import { eq } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
+import { routePath } from "hono/route";
 import { HTTPAppException } from "~/lib/errors";
 import { route } from "~/lib/route";
 import { archiveRoute } from "./archive";
@@ -28,7 +29,7 @@ const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  */
 const blockWritesWhenArchived = createMiddleware(async (c, next) => {
     const slug = c.req.param("slug");
-    const slugIndex = c.req.routePath.split("/").indexOf(":slug");
+    const slugIndex = routePath(c).split("/").indexOf(":slug");
     const rest = c.req.path
         .split("/")
         .slice(slugIndex + 1)

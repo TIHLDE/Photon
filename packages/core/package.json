@@ -20,6 +20,7 @@
         "@photon/email": "workspace:*",
         "bullmq": "catalog:backend",
         "es-toolkit": "catalog:",
+        "ioredis": "^5.11.1",
         "nodemailer": "^9.0.5",
         "redis": "^5.8.2",
         "zod": "catalog:"

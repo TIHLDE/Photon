@@ -24,7 +24,7 @@ Photon er en komplett backend-løsning for Kvark, bygget med fokus på ytelse, t
 
 ### Backend
 
-- **Hono v4** - Minimalistisk og lynrask web-rammeverk
+- **Hono v5** - Minimalistisk og lynrask web-rammeverk
 - **PostgreSQL 17** - Relasjonsdatabase
 - **Drizzle ORM** - Type-sikker database-toolkit
 - **Redis 7.4** - Cache og meldingskø

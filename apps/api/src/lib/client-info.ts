@@ -74,7 +74,7 @@ export function clientIpFromChain(
  * The TCP peer — nginx in production, the client itself in local dev.
  *
  * Bun passes its server as the second `fetch` argument, which Hono exposes as
- * `c.env`. Not `getConnInfo` from "hono/bun": that module touches the `Bun`
+ * `c.env`. Not `getConnInfo` from "@hono/bun": that module touches the `Bun`
  * global on import, which breaks the tests running under Node.
  */
 function socketAddress(c: Context): string | undefined {

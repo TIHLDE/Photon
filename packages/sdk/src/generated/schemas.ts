@@ -185,6 +185,7 @@ export type SendCustomEmail = Schemas["SendCustomEmail"];
 export type SendEmailResponse = Schemas["SendEmailResponse"];
 export type SetAttendance = Schemas["SetAttendance"];
 export type SignaturePlacement = Schemas["SignaturePlacement"];
+export type SignaturePlacementOutput = Schemas["SignaturePlacementOutput"];
 export type SignatureStatus = Schemas["SignatureStatus"];
 export type SignContract = Schemas["SignContract"];
 export type SignContractResponse = Schemas["SignContractResponse"];
