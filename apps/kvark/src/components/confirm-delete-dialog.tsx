@@ -16,7 +16,6 @@ import { useRef, useState, type ReactElement, type ReactNode } from "react";
 type ConfirmDeleteDialogProps = ConfirmDeleteContentProps &
     (
         | {
-              /** Knappen som åpner dialogen. Bekreftelse lukker den igjen. */
               trigger: ReactElement;
               open?: never;
               onOpenChange?: never;
@@ -29,22 +28,14 @@ type ConfirmDeleteDialogProps = ConfirmDeleteContentProps &
     );
 
 type ConfirmDeleteContentProps = {
-    /** Spørsmål som navngir det som slettes, f.eks. «Slette «Fadderuka»?». */
     title: ReactNode;
-    /** Én linje om hva som forsvinner, og at det ikke kan angres. */
     description: ReactNode;
-    /** Handlingen, kort og konkret: «Slett arrangement». */
     confirmLabel: string;
     onConfirm: () => void;
     isPending?: boolean;
-    /** If set, this exact phrase must be entered before confirming. */
     confirmationPhrase?: string;
 };
 
-/**
- * Bekreftelse før noe slettes for godt. Erstatter `window.confirm`, slik at
- * teksten kan si hva som faktisk skjer og knappene ser ut som resten av appen.
- */
 export function ConfirmDeleteDialog({
     trigger,
     open,
@@ -136,11 +127,8 @@ function ConfirmDeleteContent({
 }
 
 /**
- * State for en bekreftelsesdialog som gjelder ett element i en liste.
- *
- * `shown` henger igjen på det forrige elementet mens dialogen animeres ut.
- * Uten det bytter tittelen til «undefined» i det halve sekundet lukkingen
- * tar, siden `pending` allerede er nullet når siste render kjører.
+ * `shown` beholder det forrige elementet mens dialogen animeres ut. Ellers
+ * blir tittelen «undefined», siden `pending` allerede er nullet.
  */
 export function usePendingConfirm<T>() {
     const [pending, setPending] = useState<T | null>(null);
@@ -148,9 +136,7 @@ export function usePendingConfirm<T>() {
     if (pending) lastShown.current = pending;
 
     return {
-        /** Elementet som venter på bekreftelse, eller `null`. */
         pending,
-        /** Elementet dialogen skal vise — også mens den lukkes. */
         shown: pending ?? lastShown.current,
         open: pending !== null,
         request: (item: T) => setPending(item),

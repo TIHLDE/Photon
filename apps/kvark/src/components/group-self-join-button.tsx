@@ -16,7 +16,6 @@ import { UserPlus } from "lucide-react";
 type GroupSelfJoinButtonProps = {
     groupName: string;
     leaderCount: number;
-    /** Uten leder går beskjeden til gruppas e-post, om den har en. */
     hasContactEmail: boolean;
     onJoin: () => void;
     isPending?: boolean;

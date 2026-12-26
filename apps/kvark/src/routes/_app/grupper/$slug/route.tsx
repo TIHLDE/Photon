@@ -100,7 +100,6 @@ export const Route = createFileRoute("/_app/grupper/$slug")({
     },
 });
 
-/** Vist i stedet for gruppesiden når gruppa er privat og du står utenfor. */
 function GroupRestricted() {
     return (
         <Empty>
@@ -138,9 +137,6 @@ function GroupDetail() {
 
     const isArchived = Boolean(apiGroup.archivedAt);
 
-    // Roster changes: `groups:manage` for this group, or being its leader.
-    // Det samme gjelder å gi ledervervet videre — men «Legg til medlem»-veien
-    // legger fortsatt bare til vanlige medlemmer, slik API-et krever.
     const hasGroupsManage = useScopedPermission(
         "groups:manage",
         `group:${slug}`,
@@ -232,8 +228,6 @@ function GroupDetail() {
 
     const { uploadImage, isUploading } = useImageUploader();
 
-    // The scope is known here, so these mirror the API exactly: a grant for
-    // this group counts, a grant for another group does not.
     const canEditGroup = useScopedPermission(
         ["groups:update", "groups:manage", "groups:delete"],
         `group:${slug}`,
@@ -241,23 +235,19 @@ function GroupDetail() {
 
     const canManage = (canEditGroup || isLeader) && !isArchived;
 
-    // Gruppetypen er organisasjonens valg, ikke gruppas: API-et krever
-    // tilgangen globalt, så verken lederen eller et grant for denne gruppa
-    // holder.
+    // API-et krever tilgangen globalt, så verken lederen eller et grant for
+    // denne gruppa holder.
     const canChangeType = usePermission(["groups:update", "groups:manage"]);
 
     const viewerId = session?.user?.id;
 
     const viewerMembership = members.find((member) => member.id === viewerId);
 
-    // Hva den innloggede kan gjøre med sitt eget medlemskap: be om å bli med,
-    // trekke en ventende forespørsel, eller melde seg ut.
     const membershipAction: "leave" | "pending" | "request" | null =
         !viewerId || !isInterestGroup || isArchived || !apiMembers
             ? null
             : viewerMembership
-              ? // En leder kan bare gå når gruppa har en leder til.
-                viewerMembership.role === "leader" &&
+              ? viewerMembership.role === "leader" &&
                 !members.some((m) => m.role === "leader" && m.id !== viewerId)
                   ? null
                   : "leave"
@@ -267,10 +257,7 @@ function GroupDetail() {
                   ? "request"
                   : null;
 
-    // Lepton lot ethvert gruppemedlem bøtelegge et annet, og det er regelen
-    // igjen: medlemskap er tilgangen. Å gi en bot krever nøyaktig det samme som
-    // å lese dem — serveren avviser ellers POST-en med 403 etter at skjemaet er
-    // fylt ut.
+    // API-et krever det samme for å gi en bot som for å lese dem.
     const canGiveFine = canViewFines && !isArchived;
 
     const showRestore = canArchive && isArchived;
@@ -293,12 +280,7 @@ function GroupDetail() {
         () =>
             GROUP_NAV_ITEMS.filter((item) => {
                 if (item.key === "boter") return finesTabVisible;
-                // Lovverket er gruppens regelverk, ikke en del av ens egen
-                // botlogg: det følger medlemskapet.
                 if (item.key === "lovverk") return canViewLaws;
-                // Spørreskjemaene ligger bak innlogging i API-et, så en
-                // utlogget besøkende skal ikke se fanen i det hele tatt — den
-                // ville uansett bare stått tom.
                 if (item.key === "sporreskjema") return isLoggedIn;
                 return true;
             }),
@@ -318,8 +300,6 @@ function GroupDetail() {
                     description: values.description,
                     contactEmail: values.contactEmail,
                     ...(values.type ? { type: values.type } : {}),
-                    // Lederen kan sette underkategorien uten å få velge
-                    // typen, så den sendes for seg selv.
                     ...(values.subtype !== undefined
                         ? { subtype: values.subtype }
                         : {}),
@@ -345,11 +325,6 @@ function GroupDetail() {
         setFineDialogOpen(true);
     }
 
-    /**
-     * Én bot per mottaker: API-et tar én bruker om gangen, mens dialogen lar
-     * deg bøtelegge flere som brøt samme paragraf samtidig. Bildet lastes opp
-     * én gang og deles av alle botene.
-     */
     async function handleGiveFine(values: GiveFineValues) {
         const completedUserIds: string[] = [];
         setFineError(null);
@@ -409,12 +384,9 @@ function GroupDetail() {
         try {
             await mutation.mutateAsync({ slug });
 
-            // Arkivering tar lederen ut av gruppen, og en privat gruppe er
-            // bare for medlemmene. Siden kan være stengt nå, men cachen ville
-            // vist den aktive gruppen videre. Tilgangen før arkiveringen sier
-            // ikke noe sikkert om den etterpå — groups:manage kan ha kommet
-            // fra gruppen selv — så vi går alltid ut. Den som fortsatt har
-            // tilgang, finner gruppen under arkiverte grupper.
+            // Arkivering kan ta fra deg tilgangen til en privat gruppe, også
+            // når groups:manage kom fra gruppen selv. Cachen ville fortsatt
+            // vist den som aktiv, så vi går alltid ut.
             if (
                 mutation === archiveGroup &&
                 isPrivateGroupType(apiGroup.type)
