@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
     useInfiniteQuery,
@@ -67,13 +67,23 @@ import { EventEvaluationNotice } from "#/components/event-evaluation-notice";
 import { EventReactions } from "#/components/event-reactions";
 import {
     EventRegistrationCard,
-    EventRegistrationCardActions,
+    EventRegistrationCardAwaitingPayment,
+    EventRegistrationCardClosed,
+    EventRegistrationCardConfirmingPayment,
     EventRegistrationCardContent,
-    EventRegistrationCardEvaluations,
-    EventRegistrationCardEventRules,
+    EventRegistrationCardError,
+    EventRegistrationCardFull,
     EventRegistrationCardHeader,
     EventRegistrationCardJoined,
-    EventRegistrationCardStatus,
+    EventRegistrationCardNoSignup,
+    EventRegistrationCardNotEligible,
+    EventRegistrationCardNotOpen,
+    EventRegistrationCardOnWaitlist,
+    EventRegistrationCardOpen,
+    EventRegistrationCardProcessing,
+    EventRegistrationCardStats,
+    EventRegistrationCardTicketPurchase,
+    EventRegistrationCardTimeline,
 } from "#/components/event-registration-card";
 import { EventRulesConsent } from "#/components/event-rules-consent";
 import { IconActionButton } from "#/components/icon-action-button";
@@ -376,6 +386,26 @@ function EventDetailPage() {
     // Fullt = ingen ledige plasser igjen. Medlemmet holder selv en av dem, så
     // dette kan ikke leses av `registrationState`, som står på «joined».
     const isFull = event.capacity != null && registeredCount >= event.capacity;
+    const hasPaid = event.registration?.hasPaid ?? false;
+    // Er et betalt arrangement fullt, er en billett noen selger den eneste
+    // veien inn utenom ventelista — også etter at påmeldingen har stengt.
+    const canBuyResoldTicket =
+        event.isPaidEvent &&
+        isFull &&
+        (registrationState === "full" ||
+            registrationState === "on-waitlist" ||
+            registrationState === "closed");
+    const isSubmitting =
+        registerMutation.isPending ||
+        unregisterMutation.isPending ||
+        // Vipps-omdirigeringen skjer i `onSuccess`, så knappen skal stå som
+        // opptatt helt til nettleseren faktisk har forlatt siden.
+        payMutation.isPending ||
+        payMutation.isSuccess;
+    // API-et avviser påmeldingen uansett så lenge noe av dette mangler.
+    const hasUnansweredEvaluations = (pendingEvaluations?.length ?? 0) > 0;
+    const isRegistrationBlocked =
+        eventRules.mustAccept || hasUnansweredEvaluations;
     const registrants = (registrationPages?.pages ?? []).flatMap((page) =>
         page.registeredUsers.map((u) => ({
             id: u.id,
@@ -466,6 +496,150 @@ function EventDetailPage() {
                 },
             },
         );
+    }
+
+    function renderRegistrationState(): ReactNode {
+        // Vises bare i tilstandene der medlemmet ellers kunne ha meldt seg på —
+        // å be noen godkjenne reglene på et arrangement som er stengt hjelper
+        // ingen. Før påmeldingen åpner er hele poenget: de skal oppdage det i
+        // god tid.
+        const blockers = (
+            <>
+                {eventRules.mustAccept && (
+                    <EventRulesConsent
+                        variant="inline"
+                        message={
+                            registrationState === "not-open"
+                                ? "Gjør det nå, så er du klar når påmeldingen åpner."
+                                : "Huk av, så kan du melde deg på med én gang."
+                        }
+                        onAccept={eventRules.acceptEventRules}
+                        isSubmitting={eventRules.isSubmitting}
+                        error={eventRules.error}
+                    />
+                )}
+                {hasUnansweredEvaluations && (
+                    <EventEvaluationNotice
+                        evaluations={pendingEvaluations ?? []}
+                    />
+                )}
+            </>
+        );
+
+        switch (registrationState) {
+            case "no-signup":
+                return <EventRegistrationCardNoSignup />;
+
+            case "not-open":
+                return (
+                    <EventRegistrationCardNotOpen
+                        opensInLabel={
+                            event.registrationStart
+                                ? formatTimeUntil(event.registrationStart, now)
+                                : undefined
+                        }
+                    >
+                        {blockers}
+                    </EventRegistrationCardNotOpen>
+                );
+
+            case "open":
+                return (
+                    <EventRegistrationCardOpen
+                        isBlocked={isRegistrationBlocked}
+                        isSubmitting={isSubmitting}
+                        onRegister={handleRegister}
+                    >
+                        {blockers}
+                    </EventRegistrationCardOpen>
+                );
+
+            case "full":
+                return (
+                    <EventRegistrationCardFull
+                        waitlistCount={event.waitlistCount}
+                        isBlocked={isRegistrationBlocked}
+                        isSubmitting={isSubmitting}
+                        // Ventelista er samme påmelding: serveren avgjør om
+                        // det ble plass eller kø.
+                        onJoinWaitlist={handleRegister}
+                    >
+                        {blockers}
+                    </EventRegistrationCardFull>
+                );
+
+            case "processing":
+                return <EventRegistrationCardProcessing />;
+
+            case "joined":
+                return (
+                    <EventRegistrationCardJoined
+                        hasPaid={hasPaid}
+                        // Har man betalt for plassen sin, er billetten noe man
+                        // kan bli sittende igjen med. Da tilbyr vi samme utvei
+                        // som før: legg den ut i Facebook-gruppa. Men bare når
+                        // arrangementet er fullt — er det ledige plasser igjen,
+                        // finnes det ingen kjøper, og tilbudet er bare støy.
+                        ticketResaleUrl={
+                            hasPaid && isFull
+                                ? TICKET_RESALE_GROUP_URL
+                                : undefined
+                        }
+                        onUnregister={() => setConfirmUnregister(true)}
+                    >
+                        <AllergyNudge eventId={event.id} hasPaid={hasPaid} />
+                        <EventQrDialog
+                            title={event.title}
+                            registrantName={session?.user?.name ?? "Deltaker"}
+                            userId={session?.user?.id}
+                            trigger={
+                                <Button className="w-full">
+                                    <QrCode />
+                                    Påmeldingsbevis
+                                </Button>
+                            }
+                        />
+                    </EventRegistrationCardJoined>
+                );
+
+            case "awaiting-payment":
+                return isConfirmingPayment ? (
+                    <EventRegistrationCardConfirmingPayment />
+                ) : (
+                    <EventRegistrationCardAwaitingPayment
+                        deadline={
+                            paymentExpiresAt
+                                ? toEventDeadline(paymentExpiresAt)
+                                : undefined
+                        }
+                        expiresInLabel={paymentExpiresInLabel}
+                        isSubmitting={isSubmitting}
+                        onPay={handlePay}
+                        onUnregister={() => setConfirmUnregister(true)}
+                    />
+                );
+
+            case "on-waitlist":
+                return (
+                    <EventRegistrationCardOnWaitlist
+                        position={
+                            event.registration?.waitlistPosition ?? undefined
+                        }
+                        onUnregister={() => setConfirmUnregister(true)}
+                    />
+                );
+
+            case "closed":
+                return <EventRegistrationCardClosed />;
+
+            case "not-eligible":
+                return <EventRegistrationCardNotEligible />;
+
+            default: {
+                const _exhaustive: never = registrationState;
+                return _exhaustive;
+            }
+        }
     }
 
     return (
@@ -638,93 +812,8 @@ function EventDetailPage() {
                         hasPriority={priorityLabels.length > 0}
                     />
 
-                    <EventRegistrationCard
-                        registrationState={registrationState}
-                        registrationOpensAt={
-                            event.registrationStart
-                                ? toEventDeadline(event.registrationStart)
-                                : undefined
-                        }
-                        registrationOpensInLabel={
-                            registrationState === "not-open" &&
-                            event.registrationStart
-                                ? formatTimeUntil(event.registrationStart, now)
-                                : undefined
-                        }
-                        registrationClosesAt={
-                            event.registrationEnd
-                                ? toEventDeadline(event.registrationEnd)
-                                : undefined
-                        }
-                        unregisterDeadline={
-                            event.cancellationDeadline
-                                ? toEventDeadline(event.cancellationDeadline)
-                                : undefined
-                        }
-                        hasPaid={event.registration?.hasPaid ?? false}
-                        paymentDeadline={
-                            paymentExpiresAt
-                                ? toEventDeadline(paymentExpiresAt)
-                                : undefined
-                        }
-                        paymentExpiresInLabel={paymentExpiresInLabel}
-                        isConfirmingPayment={isConfirmingPayment}
-                        capacity={event.capacity}
-                        registeredCount={registeredCount}
-                        waitlistCount={event.waitlistCount}
-                        price={price}
-                        onRegister={handleRegister}
-                        // Ventelista er samme påmelding: serveren avgjør om
-                        // det ble plass eller kø.
-                        onJoinWaitlist={handleRegister}
-                        onUnregister={() => setConfirmUnregister(true)}
-                        onPay={handlePay}
-                        isSubmitting={
-                            registerMutation.isPending ||
-                            unregisterMutation.isPending ||
-                            // Vipps-omdirigeringen skjer i `onSuccess`, så
-                            // knappen skal stå som opptatt helt til nettleseren
-                            // faktisk har forlatt siden.
-                            payMutation.isPending ||
-                            payMutation.isSuccess
-                        }
-                        actionError={registrationError}
-                        actionErrorTitle={
-                            payMutation.error
-                                ? "Betalingen kunne ikke startes"
-                                : undefined
-                        }
-                        hasUnansweredEvaluations={
-                            (pendingEvaluations?.length ?? 0) > 0
-                        }
-                        requiresEventRulesConsent={eventRules.mustAccept}
-                        waitlistPosition={
-                            event.registration?.waitlistPosition ?? undefined
-                        }
-                        // Har man betalt for plassen sin, er billetten noe man
-                        // kan bli sittende igjen med. Da tilbyr vi samme utvei
-                        // som før: legg den ut i Facebook-gruppa. Men bare når
-                        // arrangementet er fullt — er det ledige plasser igjen,
-                        // finnes det ingen kjøper, og tilbudet er bare støy.
-                        ticketResaleUrl={
-                            event.registration?.hasPaid && isFull
-                                ? TICKET_RESALE_GROUP_URL
-                                : undefined
-                        }
-                        // Og motsatt vei: er et betalt arrangement fullt, er en
-                        // billett noen selger den eneste veien inn utenom
-                        // ventelista — også etter at påmeldingen har stengt.
-                        ticketPurchaseUrl={
-                            event.isPaidEvent &&
-                            isFull &&
-                            (registrationState === "full" ||
-                                registrationState === "on-waitlist" ||
-                                registrationState === "closed")
-                                ? TICKET_RESALE_GROUP_URL
-                                : undefined
-                        }
-                    >
-                        <EventRegistrationCardHeader>
+                    <EventRegistrationCard>
+                        <EventRegistrationCardHeader price={price}>
                             {canSeeRegistrants ? (
                                 <EventRegistrantsDialog
                                     title={event.title}
@@ -748,47 +837,59 @@ function EventDetailPage() {
                             ) : null}
                         </EventRegistrationCardHeader>
                         <EventRegistrationCardContent>
-                            <EventRegistrationCardStatus />
-                            <EventRegistrationCardEventRules>
-                                <EventRulesConsent
-                                    variant="inline"
-                                    message={
-                                        registrationState === "not-open"
-                                            ? "Gjør det nå, så er du klar når påmeldingen åpner."
-                                            : "Huk av, så kan du melde deg på med én gang."
-                                    }
-                                    onAccept={eventRules.acceptEventRules}
-                                    isSubmitting={eventRules.isSubmitting}
-                                    error={eventRules.error}
+                            {/* Uten påmelding er både tidslinjen og «0/∞
+                                påmeldte» bare støy. */}
+                            {registrationState !== "no-signup" && (
+                                <>
+                                    <EventRegistrationCardTimeline
+                                        registrationState={registrationState}
+                                        opensAt={
+                                            event.registrationStart
+                                                ? toEventDeadline(
+                                                      event.registrationStart,
+                                                  )
+                                                : undefined
+                                        }
+                                        closesAt={
+                                            event.registrationEnd
+                                                ? toEventDeadline(
+                                                      event.registrationEnd,
+                                                  )
+                                                : undefined
+                                        }
+                                        unregisterDeadline={
+                                            event.cancellationDeadline
+                                                ? toEventDeadline(
+                                                      event.cancellationDeadline,
+                                                  )
+                                                : undefined
+                                        }
+                                        hasPaid={hasPaid}
+                                    />
+                                    <EventRegistrationCardStats
+                                        capacity={event.capacity}
+                                        registeredCount={registeredCount}
+                                        waitlistCount={event.waitlistCount}
+                                    />
+                                </>
+                            )}
+                            {renderRegistrationState()}
+                            {canBuyResoldTicket && (
+                                <EventRegistrationCardTicketPurchase
+                                    url={TICKET_RESALE_GROUP_URL}
                                 />
-                            </EventRegistrationCardEventRules>
-                            <EventRegistrationCardEvaluations>
-                                <EventEvaluationNotice
-                                    evaluations={pendingEvaluations ?? []}
-                                />
-                            </EventRegistrationCardEvaluations>
-                            <EventRegistrationCardJoined>
-                                <AllergyNudge
-                                    eventId={event.id}
-                                    hasPaid={
-                                        event.registration?.hasPaid ?? false
+                            )}
+                            {registrationError && (
+                                <EventRegistrationCardError
+                                    title={
+                                        payMutation.error
+                                            ? "Betalingen kunne ikke startes"
+                                            : undefined
                                     }
-                                />
-                                <EventQrDialog
-                                    title={event.title}
-                                    registrantName={
-                                        session?.user?.name ?? "Deltaker"
-                                    }
-                                    userId={session?.user?.id}
-                                    trigger={
-                                        <Button className="w-full">
-                                            <QrCode />
-                                            Påmeldingsbevis
-                                        </Button>
-                                    }
-                                />
-                            </EventRegistrationCardJoined>
-                            <EventRegistrationCardActions />
+                                >
+                                    {registrationError}
+                                </EventRegistrationCardError>
+                            )}
                         </EventRegistrationCardContent>
                     </EventRegistrationCard>
 
