@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+    createColumnHelper,
+    createSortedRowModel,
     flexRender,
-    getCoreRowModel,
-    getSortedRowModel,
-    useReactTable,
-    type ColumnDef,
+    rowSortingFeature,
+    sortFn_text,
+    tableFeatures,
+    useTable,
+    type CellData,
+    type Column,
     type SortingState,
 } from "@tanstack/react-table";
 import { Badge } from "@tihlde/ui/ui/badge";
@@ -39,7 +43,12 @@ import {
     LinkIcon,
     ShieldCheck,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+    useMemo,
+    useState,
+    type MouseEvent,
+    type MouseEventHandler,
+} from "react";
 
 import { authQueryOptions } from "#/api/auth";
 import { getUserProfileQuery } from "#/api/queries/user";
@@ -99,14 +108,26 @@ type CookbookTreeItem =
 
 const STUDY_IDS = Object.keys(CookbookStudyLabels) as StudyId[];
 
-const columns: ColumnDef<CookbookRow>[] = [
-    {
-        accessorKey: "title",
-        header: ({ column }) => (
+const features = tableFeatures({
+    rowSortingFeature,
+    sortedRowModel: createSortedRowModel(),
+});
+
+const columnHelper = createColumnHelper<typeof features, CookbookRow>();
+
+const columns = columnHelper.columns([
+    columnHelper.accessor("title", {
+        header: ({ column, table }) => (
             <SortHeader
                 label="Tittel"
                 isSorted={column.getIsSorted()}
-                onClick={column.getToggleSortingHandler()}
+                onClick={(event) =>
+                    toggleSorting(
+                        column,
+                        table.atoms.sorting.get().length,
+                        event,
+                    )
+                }
             />
         ),
         cell: ({ row }) => (
@@ -115,25 +136,30 @@ const columns: ColumnDef<CookbookRow>[] = [
                 <span>{row.original.title}</span>
             </div>
         ),
-    },
-    {
-        accessorKey: "course",
-        header: ({ column }) => (
+        sortFn: sortFn_text,
+    }),
+    columnHelper.accessor("course", {
+        header: ({ column, table }) => (
             <SortHeader
                 label="Emne"
                 isSorted={column.getIsSorted()}
-                onClick={column.getToggleSortingHandler()}
+                onClick={(event) =>
+                    toggleSorting(
+                        column,
+                        table.atoms.sorting.get().length,
+                        event,
+                    )
+                }
             />
         ),
         cell: ({ row }) => CookbookCourses[row.original.course as CourseId],
-        sortingFn: (rowA, rowB) =>
+        sortFn: (rowA, rowB) =>
             CookbookCourses[rowA.original.course as CourseId].localeCompare(
                 CookbookCourses[rowB.original.course as CourseId],
                 "nb",
             ),
-    },
-    {
-        accessorKey: "creator",
+    }),
+    columnHelper.accessor("creator", {
         header: "Laget av",
         cell: ({ row }) => (
             <div className="flex items-center gap-2">
@@ -143,8 +169,8 @@ const columns: ColumnDef<CookbookRow>[] = [
                 ) : null}
             </div>
         ),
-    },
-];
+    }),
+]);
 
 function CookbookPage() {
     const data = Route.useLoaderData();
@@ -164,13 +190,12 @@ function CookbookPage() {
         [selectedStudy, selectedGrade],
     );
 
-    const table = useReactTable({
+    const table = useTable({
+        features,
         data: entries,
         columns,
         state: { sorting },
         onSortingChange: setSorting,
-        getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
     });
 
     function selectStudy(study: StudyId) {
@@ -265,17 +290,15 @@ function CookbookPage() {
                                                 }
                                             }}
                                         >
-                                            {row
-                                                .getVisibleCells()
-                                                .map((cell) => (
-                                                    <TableCell key={cell.id}>
-                                                        {flexRender(
-                                                            cell.column
-                                                                .columnDef.cell,
-                                                            cell.getContext(),
-                                                        )}
-                                                    </TableCell>
-                                                ))}
+                                            {row.getAllCells().map((cell) => (
+                                                <TableCell key={cell.id}>
+                                                    {flexRender(
+                                                        cell.column.columnDef
+                                                            .cell,
+                                                        cell.getContext(),
+                                                    )}
+                                                </TableCell>
+                                            ))}
                                         </TableRow>
                                     ))
                                 ) : (
@@ -304,7 +327,7 @@ function SortHeader({
 }: {
     label: string;
     isSorted: false | "asc" | "desc";
-    onClick: ((event: unknown) => void) | undefined;
+    onClick: MouseEventHandler<HTMLButtonElement>;
 }) {
     return (
         <Button variant="ghost" size="sm" onClick={onClick}>
@@ -312,6 +335,27 @@ function SortHeader({
             <SortIcon isSorted={isSorted} />
         </Button>
     );
+}
+
+/**
+ * Når flere kolonner er sortert (shift-klikk), endrer et vanlig klikk på den
+ * siste av dem bare den kolonnen. Klikk på en annen kolonne sorterer på den
+ * alene. TanStack Table v9 ville ellers forkastet de andre kolonnene i det
+ * første tilfellet, og kunne fjernet hele sorteringen i det andre.
+ */
+function toggleSorting<TValue extends CellData>(
+    column: Column<typeof features, CookbookRow, TValue>,
+    sortedColumnCount: number,
+    event: MouseEvent<HTMLButtonElement>,
+) {
+    const isLastSorted = column.getSortIndex() === sortedColumnCount - 1;
+
+    if (event.shiftKey || isLastSorted) {
+        column.toggleSorting(undefined, true);
+        return;
+    }
+
+    column.toggleSorting(column.getNextSortingOrder() === "desc");
 }
 
 function SortIcon({ isSorted }: { isSorted: false | "asc" | "desc" }) {
