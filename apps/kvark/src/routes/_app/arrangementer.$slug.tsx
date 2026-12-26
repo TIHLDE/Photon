@@ -58,7 +58,7 @@ import {
     DetailPageHeader,
     DetailPageSidebar,
 } from "#/components/detail-page";
-import { DetailsCard } from "#/components/details-card";
+import { DetailsCard, DetailsCardItem } from "#/components/details-card";
 import { EventQrDialog } from "#/components/event-qr-dialog";
 import { EventRegistrantsDialog } from "#/components/event-registrants-dialog";
 import { AllergyNudge } from "#/components/allergy-nudge";
@@ -555,9 +555,8 @@ function EventDetailPage() {
                     </div>
                 </DetailPageHeader>
                 <DetailPageSidebar>
-                    <DetailsCard
-                        title="Detaljer"
-                        items={[
+                    <DetailsCard title="Detaljer">
+                        <DetailsCardItem>
                             <DetailDateRange
                                 start={{
                                     date: formatEventDate(event.startTime),
@@ -580,59 +579,59 @@ function EventDetailPage() {
                                         }
                                     />
                                 }
-                            />,
-                            <DetailField icon={MapPin} value={locationValue} />,
-                            ...(event.restrictedToInstitute
-                                ? [
-                                      <DetailField
-                                          icon={GraduationCap}
-                                          label="Kun for"
-                                          value={`Studenter ved ${event.restrictedToInstitute.shortName}`}
-                                      />,
-                                  ]
-                                : []),
-                            ...(priorityLabels.length > 0
-                                ? [
-                                      <DetailField
-                                          icon={Star}
-                                          label={
-                                              event.onlyAllowPrioritized
-                                                  ? "Kun for"
-                                                  : "Prioritert"
-                                          }
-                                          value={
-                                              <span className="flex flex-wrap justify-start gap-1.5">
-                                                  {priorityLabels.map(
-                                                      (label) => (
-                                                          <Badge
-                                                              key={label}
-                                                              variant="secondary"
-                                                          >
-                                                              {label}
-                                                          </Badge>
-                                                      ),
-                                                  )}
-                                              </span>
-                                          }
-                                      />,
-                                  ]
-                                : []),
-                            ...(event.contactPerson || event.contactInfo
-                                ? [
-                                      <DetailField
-                                          icon={UserRound}
-                                          label="Kontaktperson"
-                                          value={
-                                              <ContactValue
-                                                  person={event.contactPerson}
-                                                  info={event.contactInfo}
-                                              />
-                                          }
-                                      />,
-                                  ]
-                                : []),
-                        ]}
-                    />
+                            />
+                        </DetailsCardItem>
+                        <DetailsCardItem>
+                            <DetailField icon={MapPin} value={locationValue} />
+                        </DetailsCardItem>
+                        {event.restrictedToInstitute && (
+                            <DetailsCardItem>
+                                <DetailField
+                                    icon={GraduationCap}
+                                    label="Kun for"
+                                    value={`Studenter ved ${event.restrictedToInstitute.shortName}`}
+                                />
+                            </DetailsCardItem>
+                        )}
+                        {priorityLabels.length > 0 && (
+                            <DetailsCardItem>
+                                <DetailField
+                                    icon={Star}
+                                    label={
+                                        event.onlyAllowPrioritized
+                                            ? "Kun for"
+                                            : "Prioritert"
+                                    }
+                                    value={
+                                        <span className="flex flex-wrap justify-start gap-1.5">
+                                            {priorityLabels.map((label) => (
+                                                <Badge
+                                                    key={label}
+                                                    variant="secondary"
+                                                >
+                                                    {label}
+                                                </Badge>
+                                            ))}
+                                        </span>
+                                    }
+                                />
+                            </DetailsCardItem>
+                        )}
+                        {(event.contactPerson || event.contactInfo) && (
+                            <DetailsCardItem>
+                                <DetailField
+                                    icon={UserRound}
+                                    label="Kontaktperson"
+                                    value={
+                                        <ContactValue
+                                            person={event.contactPerson}
+                                            info={event.contactInfo}
+                                        />
+                                    }
+                                />
+                            </DetailsCardItem>
+                        )}
+                    </DetailsCard>
 
                     <FeideRefreshNudge
                         eventId={event.id}
@@ -673,7 +672,6 @@ function EventDetailPage() {
                         capacity={event.capacity}
                         registeredCount={registeredCount}
                         waitlistCount={event.waitlistCount}
-                        isAdmin={isAdmin}
                         price={price}
                         onRegister={handleRegister}
                         // Ventelista er samme påmelding: serveren avgjør om

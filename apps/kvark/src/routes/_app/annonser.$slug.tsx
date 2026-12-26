@@ -33,7 +33,7 @@ import {
     DetailPageHeader,
     DetailPageSidebar,
 } from "#/components/detail-page";
-import { DetailsCard } from "#/components/details-card";
+import { DetailsCard, DetailsCardItem } from "#/components/details-card";
 import { IconActionButton } from "#/components/icon-action-button";
 import { ShareButton } from "#/components/share-button";
 import { richRegistry } from "#/components/markdown/directives/presets";
@@ -136,9 +136,8 @@ function JobDetailPage() {
                         </CardContent>
                     </Card>
 
-                    <DetailsCard
-                        title="Detaljer"
-                        items={[
+                    <DetailsCard title="Detaljer">
+                        <DetailsCardItem>
                             <DetailField
                                 icon={GraduationCap}
                                 label="Årstrinn"
@@ -146,19 +145,23 @@ function JobDetailPage() {
                                     job.classStart,
                                     job.classEnd,
                                 )}
-                            />,
+                            />
+                        </DetailsCardItem>
+                        <DetailsCardItem>
                             <DetailField
                                 icon={Briefcase}
                                 label="Type"
                                 value={formatJobType(job.jobType)}
-                            />,
+                            />
+                        </DetailsCardItem>
+                        <DetailsCardItem>
                             <DetailField
                                 icon={MapPin}
                                 label="Sted"
                                 value={job.location}
-                            />,
-                        ]}
-                    />
+                            />
+                        </DetailsCardItem>
+                    </DetailsCard>
                 </DetailPageSidebar>
                 <DetailPageBody>
                     <Separator />

@@ -9,7 +9,6 @@ import {
     AlertCircle,
     Ban,
     CalendarCheck,
-    CalendarClock,
     CheckCircle2,
     CreditCard,
     Hourglass,
@@ -57,12 +56,10 @@ type EventRegistrationCardState = {
     capacity: number | null;
     registeredCount: number;
     waitlistCount: number;
-    isAdmin: boolean;
     price: EventPrice;
     onRegister?: () => void;
     onUnregister?: () => void;
     onJoinWaitlist?: () => void;
-    onNotify?: () => void;
     onPay?: () => void;
     /**
      * Lenka til Facebook-gruppa for billettsalg. Settes bare når medlemmet har
@@ -296,18 +293,6 @@ function getStateRendering(props: EventRegistrationCardState): StateRendering {
             return {
                 icon: AlertCircle,
                 message: `Påmelding åpner om ${props.registrationOpensInLabel ?? "en stund"}`,
-                // Varslingen finnes ikke ennå, så knappen vises kun når noen
-                // faktisk har koblet på en handler.
-                actions: props.onNotify ? (
-                    <Button
-                        variant="outline"
-                        className="w-full"
-                        onClick={props.onNotify}
-                    >
-                        <CalendarClock />
-                        Varsle meg
-                    </Button>
-                ) : null,
             };
 
         case "joined":
