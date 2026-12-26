@@ -51,15 +51,30 @@ import { DetailDateRange } from "#/components/detail-date-range";
 import { DetailField } from "#/components/detail-field";
 import { DetailHero } from "#/components/detail-hero";
 import { DetailIdentity } from "#/components/detail-identity";
-import { DetailPage } from "#/components/detail-page";
-import { DetailsCard } from "#/components/details-card";
+import {
+    DetailPage,
+    DetailPageBody,
+    DetailPageColumns,
+    DetailPageHeader,
+    DetailPageSidebar,
+} from "#/components/detail-page";
+import { DetailsCard, DetailsCardItem } from "#/components/details-card";
 import { EventQrDialog } from "#/components/event-qr-dialog";
 import { EventRegistrantsDialog } from "#/components/event-registrants-dialog";
 import { AllergyNudge } from "#/components/allergy-nudge";
 import { FeideRefreshNudge } from "#/components/feide-refresh-nudge";
 import { EventEvaluationNotice } from "#/components/event-evaluation-notice";
 import { EventReactions } from "#/components/event-reactions";
-import { EventRegistrationCard } from "#/components/event-registration-card";
+import {
+    EventRegistrationCard,
+    EventRegistrationCardActions,
+    EventRegistrationCardContent,
+    EventRegistrationCardEvaluations,
+    EventRegistrationCardEventRules,
+    EventRegistrationCardHeader,
+    EventRegistrationCardJoined,
+    EventRegistrationCardStatus,
+} from "#/components/event-registration-card";
 import { EventRulesConsent } from "#/components/event-rules-consent";
 import { IconActionButton } from "#/components/icon-action-button";
 import { MapLink } from "#/components/map-link";
@@ -454,27 +469,23 @@ function EventDetailPage() {
     }
 
     return (
-        <DetailPage
-            back={
-                <div>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        render={<Link to="/arrangementer" />}
-                    >
-                        <ArrowLeft />
-                        Alle arrangementer
-                    </Button>
-                </div>
-            }
-            hero={
-                <DetailHero
-                    imageUrl={event.image ?? undefined}
-                    alt={event.imageAlt ?? undefined}
-                />
-            }
-            header={
-                <>
+        <DetailPage>
+            <div>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    render={<Link to="/arrangementer" />}
+                >
+                    <ArrowLeft />
+                    Alle arrangementer
+                </Button>
+            </div>
+            <DetailHero
+                imageUrl={event.image ?? undefined}
+                alt={event.imageAlt ?? undefined}
+            />
+            <DetailPageColumns>
+                <DetailPageHeader>
                     <div className="flex items-center justify-between gap-2">
                         {organizerSlug ? (
                             <Link
@@ -542,24 +553,10 @@ function EventDetailPage() {
                         />
                         <DetailField icon={MapPin} value={locationValue} />
                     </div>
-                </>
-            }
-            body={
-                event.description ? (
-                    <>
-                        <Separator />
-                        <MarkdownView
-                            registry={richRegistry}
-                            source={event.description}
-                        />
-                    </>
-                ) : null
-            }
-            sidebar={
-                <>
-                    <DetailsCard
-                        title="Detaljer"
-                        items={[
+                </DetailPageHeader>
+                <DetailPageSidebar>
+                    <DetailsCard title="Detaljer">
+                        <DetailsCardItem>
                             <DetailDateRange
                                 start={{
                                     date: formatEventDate(event.startTime),
@@ -582,59 +579,59 @@ function EventDetailPage() {
                                         }
                                     />
                                 }
-                            />,
-                            <DetailField icon={MapPin} value={locationValue} />,
-                            ...(event.restrictedToInstitute
-                                ? [
-                                      <DetailField
-                                          icon={GraduationCap}
-                                          label="Kun for"
-                                          value={`Studenter ved ${event.restrictedToInstitute.shortName}`}
-                                      />,
-                                  ]
-                                : []),
-                            ...(priorityLabels.length > 0
-                                ? [
-                                      <DetailField
-                                          icon={Star}
-                                          label={
-                                              event.onlyAllowPrioritized
-                                                  ? "Kun for"
-                                                  : "Prioritert"
-                                          }
-                                          value={
-                                              <span className="flex flex-wrap justify-start gap-1.5">
-                                                  {priorityLabels.map(
-                                                      (label) => (
-                                                          <Badge
-                                                              key={label}
-                                                              variant="secondary"
-                                                          >
-                                                              {label}
-                                                          </Badge>
-                                                      ),
-                                                  )}
-                                              </span>
-                                          }
-                                      />,
-                                  ]
-                                : []),
-                            ...(event.contactPerson || event.contactInfo
-                                ? [
-                                      <DetailField
-                                          icon={UserRound}
-                                          label="Kontaktperson"
-                                          value={
-                                              <ContactValue
-                                                  person={event.contactPerson}
-                                                  info={event.contactInfo}
-                                              />
-                                          }
-                                      />,
-                                  ]
-                                : []),
-                        ]}
-                    />
+                            />
+                        </DetailsCardItem>
+                        <DetailsCardItem>
+                            <DetailField icon={MapPin} value={locationValue} />
+                        </DetailsCardItem>
+                        {event.restrictedToInstitute && (
+                            <DetailsCardItem>
+                                <DetailField
+                                    icon={GraduationCap}
+                                    label="Kun for"
+                                    value={`Studenter ved ${event.restrictedToInstitute.shortName}`}
+                                />
+                            </DetailsCardItem>
+                        )}
+                        {priorityLabels.length > 0 && (
+                            <DetailsCardItem>
+                                <DetailField
+                                    icon={Star}
+                                    label={
+                                        event.onlyAllowPrioritized
+                                            ? "Kun for"
+                                            : "Prioritert"
+                                    }
+                                    value={
+                                        <span className="flex flex-wrap justify-start gap-1.5">
+                                            {priorityLabels.map((label) => (
+                                                <Badge
+                                                    key={label}
+                                                    variant="secondary"
+                                                >
+                                                    {label}
+                                                </Badge>
+                                            ))}
+                                        </span>
+                                    }
+                                />
+                            </DetailsCardItem>
+                        )}
+                        {(event.contactPerson || event.contactInfo) && (
+                            <DetailsCardItem>
+                                <DetailField
+                                    icon={UserRound}
+                                    label="Kontaktperson"
+                                    value={
+                                        <ContactValue
+                                            person={event.contactPerson}
+                                            info={event.contactInfo}
+                                        />
+                                    }
+                                />
+                            </DetailsCardItem>
+                        )}
+                    </DetailsCard>
 
                     <FeideRefreshNudge
                         eventId={event.id}
@@ -675,7 +672,6 @@ function EventDetailPage() {
                         capacity={event.capacity}
                         registeredCount={registeredCount}
                         waitlistCount={event.waitlistCount}
-                        isAdmin={isAdmin}
                         price={price}
                         onRegister={handleRegister}
                         // Ventelista er samme påmelding: serveren avgjør om
@@ -698,34 +694,10 @@ function EventDetailPage() {
                                 ? "Betalingen kunne ikke startes"
                                 : undefined
                         }
-                        postJoinSlot={
-                            <AllergyNudge
-                                eventId={event.id}
-                                hasPaid={event.registration?.hasPaid ?? false}
-                            />
-                        }
                         hasUnansweredEvaluations={
                             (pendingEvaluations?.length ?? 0) > 0
                         }
-                        evaluationSlot={
-                            <EventEvaluationNotice
-                                evaluations={pendingEvaluations ?? []}
-                            />
-                        }
                         requiresEventRulesConsent={eventRules.mustAccept}
-                        eventRulesSlot={
-                            <EventRulesConsent
-                                variant="inline"
-                                message={
-                                    registrationState === "not-open"
-                                        ? "Gjør det nå, så er du klar når påmeldingen åpner."
-                                        : "Huk av, så kan du melde deg på med én gang."
-                                }
-                                onAccept={eventRules.acceptEventRules}
-                                isSubmitting={eventRules.isSubmitting}
-                                error={eventRules.error}
-                            />
-                        }
                         waitlistPosition={
                             event.registration?.waitlistPosition ?? undefined
                         }
@@ -751,8 +723,9 @@ function EventDetailPage() {
                                 ? TICKET_RESALE_GROUP_URL
                                 : undefined
                         }
-                        headerSlot={
-                            canSeeRegistrants ? (
+                    >
+                        <EventRegistrationCardHeader>
+                            {canSeeRegistrants ? (
                                 <EventRegistrantsDialog
                                     title={event.title}
                                     registrants={registrants}
@@ -772,10 +745,35 @@ function EventDetailPage() {
                                         </Button>
                                     }
                                 />
-                            ) : null
-                        }
-                        qrSlot={
-                            registrationState === "joined" ? (
+                            ) : null}
+                        </EventRegistrationCardHeader>
+                        <EventRegistrationCardContent>
+                            <EventRegistrationCardStatus />
+                            <EventRegistrationCardEventRules>
+                                <EventRulesConsent
+                                    variant="inline"
+                                    message={
+                                        registrationState === "not-open"
+                                            ? "Gjør det nå, så er du klar når påmeldingen åpner."
+                                            : "Huk av, så kan du melde deg på med én gang."
+                                    }
+                                    onAccept={eventRules.acceptEventRules}
+                                    isSubmitting={eventRules.isSubmitting}
+                                    error={eventRules.error}
+                                />
+                            </EventRegistrationCardEventRules>
+                            <EventRegistrationCardEvaluations>
+                                <EventEvaluationNotice
+                                    evaluations={pendingEvaluations ?? []}
+                                />
+                            </EventRegistrationCardEvaluations>
+                            <EventRegistrationCardJoined>
+                                <AllergyNudge
+                                    eventId={event.id}
+                                    hasPaid={
+                                        event.registration?.hasPaid ?? false
+                                    }
+                                />
                                 <EventQrDialog
                                     title={event.title}
                                     registrantName={
@@ -789,9 +787,10 @@ function EventDetailPage() {
                                         </Button>
                                     }
                                 />
-                            ) : null
-                        }
-                    />
+                            </EventRegistrationCardJoined>
+                            <EventRegistrationCardActions />
+                        </EventRegistrationCardContent>
+                    </EventRegistrationCard>
 
                     <AlertDialog
                         open={confirmUnregister}
@@ -829,9 +828,20 @@ function EventDetailPage() {
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
-                </>
-            }
-        />
+                </DetailPageSidebar>
+                <DetailPageBody>
+                    {event.description ? (
+                        <>
+                            <Separator />
+                            <MarkdownView
+                                registry={richRegistry}
+                                source={event.description}
+                            />
+                        </>
+                    ) : null}
+                </DetailPageBody>
+            </DetailPageColumns>
+        </DetailPage>
     );
 }
 

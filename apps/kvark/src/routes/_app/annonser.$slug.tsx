@@ -26,8 +26,14 @@ import { useCanActOnResource } from "#/hooks/use-permission";
 import { DetailField } from "#/components/detail-field";
 import { DetailHero } from "#/components/detail-hero";
 import { DetailIdentity } from "#/components/detail-identity";
-import { DetailPage } from "#/components/detail-page";
-import { DetailsCard } from "#/components/details-card";
+import {
+    DetailPage,
+    DetailPageBody,
+    DetailPageColumns,
+    DetailPageHeader,
+    DetailPageSidebar,
+} from "#/components/detail-page";
+import { DetailsCard, DetailsCardItem } from "#/components/details-card";
 import { IconActionButton } from "#/components/icon-action-button";
 import { ShareButton } from "#/components/share-button";
 import { richRegistry } from "#/components/markdown/directives/presets";
@@ -57,22 +63,20 @@ function JobDetailPage() {
         job.link || (job.email ? `mailto:${job.email}` : undefined);
 
     return (
-        <DetailPage
-            back={
-                <div>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        render={<Link to="/annonser" />}
-                    >
-                        <ArrowLeft />
-                        Alle stillinger
-                    </Button>
-                </div>
-            }
-            hero={<DetailHero imageUrl={job.imageUrl || undefined} />}
-            header={
-                <>
+        <DetailPage>
+            <div>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    render={<Link to="/annonser" />}
+                >
+                    <ArrowLeft />
+                    Alle stillinger
+                </Button>
+            </div>
+            <DetailHero imageUrl={job.imageUrl || undefined} />
+            <DetailPageColumns>
+                <DetailPageHeader>
                     <div className="flex items-center justify-between gap-2">
                         <DetailIdentity name={job.company} />
                         <div className="flex items-center gap-1">
@@ -96,10 +100,8 @@ function JobDetailPage() {
                         icon={CalendarDays}
                         value={`Publisert ${formatJobDate(job.createdAt)}`}
                     />
-                </>
-            }
-            sidebar={
-                <>
+                </DetailPageHeader>
+                <DetailPageSidebar>
                     <Card>
                         <CardHeader>
                             <CardTitle>Søk på stillingen</CardTitle>
@@ -134,9 +136,8 @@ function JobDetailPage() {
                         </CardContent>
                     </Card>
 
-                    <DetailsCard
-                        title="Detaljer"
-                        items={[
+                    <DetailsCard title="Detaljer">
+                        <DetailsCardItem>
                             <DetailField
                                 icon={GraduationCap}
                                 label="Årstrinn"
@@ -144,27 +145,29 @@ function JobDetailPage() {
                                     job.classStart,
                                     job.classEnd,
                                 )}
-                            />,
+                            />
+                        </DetailsCardItem>
+                        <DetailsCardItem>
                             <DetailField
                                 icon={Briefcase}
                                 label="Type"
                                 value={formatJobType(job.jobType)}
-                            />,
+                            />
+                        </DetailsCardItem>
+                        <DetailsCardItem>
                             <DetailField
                                 icon={MapPin}
                                 label="Sted"
                                 value={job.location}
-                            />,
-                        ]}
-                    />
-                </>
-            }
-            body={
-                <>
+                            />
+                        </DetailsCardItem>
+                    </DetailsCard>
+                </DetailPageSidebar>
+                <DetailPageBody>
                     <Separator />
                     <MarkdownView registry={richRegistry} source={job.body} />
-                </>
-            }
-        />
+                </DetailPageBody>
+            </DetailPageColumns>
+        </DetailPage>
     );
 }

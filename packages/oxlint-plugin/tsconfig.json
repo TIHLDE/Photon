@@ -1,0 +1,7 @@
+{
+    "extends": "@photon/tsconfig/node/bundler.json",
+    "compilerOptions": {
+        "allowImportingTsExtensions": true
+    },
+    "include": ["src"]
+}

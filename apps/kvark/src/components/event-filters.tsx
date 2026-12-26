@@ -11,7 +11,11 @@ import { type ReactNode, useMemo } from "react";
 
 import { FilterCheckboxOption } from "#/components/filter-checkbox-option";
 import { type FilterPill } from "#/components/filter-pill-row";
-import { FilterShell } from "#/components/filter-shell";
+import {
+    FilterShell,
+    FilterShellFields,
+    FilterShellSearch,
+} from "#/components/filter-shell";
 import { truncateLabel } from "#/lib/utils";
 
 export type Category = { value: string; label: string };
@@ -82,8 +86,8 @@ export function EventFilters({
     }, [value, categories, onChange, hidePastOption]);
 
     return (
-        <FilterShell
-            searchSlot={
+        <FilterShell>
+            <FilterShellSearch>
                 <Input
                     placeholder="Søk etter arrangement"
                     value={value.query}
@@ -91,8 +95,11 @@ export function EventFilters({
                         onChange({ ...value, query: e.target.value })
                     }
                 />
-            }
-            fieldsSlot={
+            </FilterShellSearch>
+            <FilterShellFields
+                pills={pills}
+                onClearAll={() => onChange(DEFAULT_EVENT_FILTERS)}
+            >
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2">
                         <Label>Kategori</Label>
@@ -141,9 +148,7 @@ export function EventFilters({
                         {extraOptions}
                     </div>
                 </div>
-            }
-            pills={pills}
-            onClearAll={() => onChange(DEFAULT_EVENT_FILTERS)}
-        />
+            </FilterShellFields>
+        </FilterShell>
     );
 }

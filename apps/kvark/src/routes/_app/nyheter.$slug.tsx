@@ -10,7 +10,11 @@ import { getNewsByIdQuery } from "#/api/queries/news";
 import { useCanActOnResource } from "#/hooks/use-permission";
 import { DetailField } from "#/components/detail-field";
 import { DetailHero } from "#/components/detail-hero";
-import { DetailPage } from "#/components/detail-page";
+import {
+    DetailPage,
+    DetailPageBody,
+    DetailPageHeader,
+} from "#/components/detail-page";
 import { ShareButton } from "#/components/share-button";
 import { richRegistry } from "#/components/markdown/directives/presets";
 import { formatNewsDate, wasNewsUpdated } from "#/lib/news";
@@ -50,81 +54,73 @@ function NewsDetailPage() {
     const updated = wasNewsUpdated(news.createdAt, news.updatedAt);
 
     return (
-        <DetailPage
-            back={
-                <div>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        render={<Link to="/nyheter" />}
-                    >
-                        <ArrowLeft />
-                        Alle nyheter
-                    </Button>
-                </div>
-            }
-            hero={<DetailHero imageUrl={news.imageUrl || undefined} />}
-            header={
-                <>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                        <div className="flex flex-col gap-3">
-                            {/* Bare de med nyhetsrettigheter kommer hit i det
+        <DetailPage>
+            <div>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    render={<Link to="/nyheter" />}
+                >
+                    <ArrowLeft />
+                    Alle nyheter
+                </Button>
+            </div>
+            <DetailHero imageUrl={news.imageUrl || undefined} />
+            <DetailPageHeader>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                    <div className="flex flex-col gap-3">
+                        {/* Bare de med nyhetsrettigheter kommer hit i det
                                 hele tatt når nyheten er arkivert — merket sier
                                 hvorfor de ikke finner den ute på sidene. */}
-                            {news.archivedAt ? (
-                                <div>
-                                    <Badge variant="secondary">Arkivert</Badge>
-                                </div>
-                            ) : null}
-                            <h1 className="text-3xl md:text-4xl">
-                                {news.title}
-                            </h1>
-                            {news.header ? (
-                                <p className="text-lg text-muted-foreground">
-                                    {news.header}
-                                </p>
-                            ) : null}
-                        </div>
-                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                            {canEdit ? (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    render={
-                                        <Link
-                                            to="/admin/nyheter"
-                                            search={{ rediger: news.id }}
-                                        />
-                                    }
-                                >
-                                    <PencilLine />
-                                    Rediger nyhet
-                                </Button>
-                            ) : null}
-                            <ShareButton label="Del nyhet" />
-                        </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                        <DetailField
-                            icon={CalendarDays}
-                            value={`Publisert ${formatNewsDate(news.createdAt)}`}
-                        />
-                        {updated ? (
-                            <DetailField
-                                icon={Clock3}
-                                value={`Oppdatert ${formatNewsDate(news.updatedAt)}`}
-                            />
+                        {news.archivedAt ? (
+                            <div>
+                                <Badge variant="secondary">Arkivert</Badge>
+                            </div>
+                        ) : null}
+                        <h1 className="text-3xl md:text-4xl">{news.title}</h1>
+                        {news.header ? (
+                            <p className="text-lg text-muted-foreground">
+                                {news.header}
+                            </p>
                         ) : null}
                     </div>
-                </>
-            }
-            body={
-                <>
-                    <Separator />
-                    <MarkdownView registry={richRegistry} source={news.body} />
-                </>
-            }
-        />
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        {canEdit ? (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                render={
+                                    <Link
+                                        to="/admin/nyheter"
+                                        search={{ rediger: news.id }}
+                                    />
+                                }
+                            >
+                                <PencilLine />
+                                Rediger nyhet
+                            </Button>
+                        ) : null}
+                        <ShareButton label="Del nyhet" />
+                    </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <DetailField
+                        icon={CalendarDays}
+                        value={`Publisert ${formatNewsDate(news.createdAt)}`}
+                    />
+                    {updated ? (
+                        <DetailField
+                            icon={Clock3}
+                            value={`Oppdatert ${formatNewsDate(news.updatedAt)}`}
+                        />
+                    ) : null}
+                </div>
+            </DetailPageHeader>
+            <DetailPageBody>
+                <Separator />
+                <MarkdownView registry={richRegistry} source={news.body} />
+            </DetailPageBody>
+        </DetailPage>
     );
 }

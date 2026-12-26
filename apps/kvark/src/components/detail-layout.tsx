@@ -1,6 +1,10 @@
+import { Avatar, AvatarFallback, AvatarImage } from "@tihlde/ui/ui/avatar";
 import { ScrollFade } from "@tihlde/ui/ui/scroll-fade";
 import { Tabs, TabsList, TabsTrigger } from "@tihlde/ui/ui/tabs";
 import type { ReactNode } from "react";
+
+import { avatarImageUrl } from "#/lib/assets";
+import { initials } from "#/lib/utils";
 
 type NavItem<K extends string> = {
     key: K;
@@ -22,21 +26,11 @@ export function DetailLayout({ header, children }: DetailLayoutProps) {
     );
 }
 
-type DetailHeaderProps = {
-    avatar: ReactNode;
-    title: ReactNode;
-    subtitle?: ReactNode;
-    badges?: ReactNode;
-    actions?: ReactNode;
+type DetailHeaderPartProps = {
+    children: ReactNode;
 };
 
-export function DetailHeader({
-    avatar,
-    title,
-    subtitle,
-    badges,
-    actions,
-}: DetailHeaderProps) {
+export function DetailHeader({ children }: DetailHeaderPartProps) {
     return (
         // På mobil er tekstkolonnen `contents`, så tittelen står ved siden av
         // avataren og resten får hver sin hele linje under. Fra md står
@@ -44,27 +38,56 @@ export function DetailHeader({
         // `auto`-kolonne i et grid tok de all plassen de ville ha, og tittelen
         // ble presset ned til én bokstav per linje.
         <div className="flex flex-wrap items-start gap-x-4 gap-y-3 md:flex-nowrap">
-            {avatar}
-            <div className="contents md:flex md:min-w-0 md:flex-1 md:flex-col md:gap-3">
-                {/* Lange, ubrytelige gruppenavn (Forvaltningsgruppen) må kunne
-                    brytes, ellers presser de headeren ut av skjermen på mobil. */}
-                <div className="min-w-0 flex-1 wrap-anywhere md:flex-none">
-                    {title}
-                </div>
-                {subtitle ? (
-                    <div className="w-full min-w-0">{subtitle}</div>
-                ) : null}
-                {badges ? (
-                    <div className="flex w-full flex-wrap items-center gap-2">
-                        {badges}
-                    </div>
-                ) : null}
-            </div>
-            {actions ? (
-                <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:max-w-1/2 md:shrink-0 md:justify-end">
-                    {actions}
-                </div>
+            {children}
+        </div>
+    );
+}
+
+export function DetailHeaderAvatar({
+    imageUrl,
+    name,
+}: {
+    imageUrl?: string;
+    name: string;
+}) {
+    return (
+        <Avatar className="size-16 shrink-0 md:size-24">
+            {imageUrl ? (
+                <AvatarImage src={avatarImageUrl(imageUrl)} alt={name} />
             ) : null}
+            <AvatarFallback textSize="2xl">{initials(name)}</AvatarFallback>
+        </Avatar>
+    );
+}
+
+export function DetailHeaderContent({ children }: DetailHeaderPartProps) {
+    return (
+        <div className="contents md:flex md:min-w-0 md:flex-1 md:flex-col md:gap-3">
+            {children}
+        </div>
+    );
+}
+
+export function DetailHeaderTitle({ children }: DetailHeaderPartProps) {
+    return (
+        <div className="min-w-0 flex-1 wrap-anywhere md:flex-none">
+            {children}
+        </div>
+    );
+}
+
+export function DetailHeaderBadges({ children }: DetailHeaderPartProps) {
+    return (
+        <div className="flex w-full flex-wrap items-center gap-2">
+            {children}
+        </div>
+    );
+}
+
+export function DetailHeaderActions({ children }: DetailHeaderPartProps) {
+    return (
+        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:max-w-1/2 md:shrink-0 md:justify-end">
+            {children}
         </div>
     );
 }

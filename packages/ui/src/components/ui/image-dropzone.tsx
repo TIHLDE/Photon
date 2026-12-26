@@ -311,28 +311,27 @@ export function ImageDropzone({
                                 <span>{dropzoneText}</span>
                             </span>
                         }
-                        overlay={
-                            <button
-                                type="button"
-                                onClick={open}
-                                disabled={disabled || isCompressing}
-                                aria-label={labels.replaceImage}
-                                className={cn(
-                                    "absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm font-medium text-white transition-opacity focus-visible:outline-none disabled:cursor-not-allowed",
-                                    singlePresetPreview
-                                        ? "bg-black/55 opacity-0 hover:opacity-100 focus-visible:opacity-100"
-                                        : "opacity-0",
-                                )}
-                            >
-                                <UploadIcon className="size-6" aria-hidden />
-                                <span>
-                                    {isCompressing
-                                        ? labels.compressing
-                                        : labels.replaceImage}
-                                </span>
-                            </button>
-                        }
-                    />
+                    >
+                        <button
+                            type="button"
+                            onClick={open}
+                            disabled={disabled || isCompressing}
+                            aria-label={labels.replaceImage}
+                            className={cn(
+                                "absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm font-medium text-white transition-opacity focus-visible:outline-none disabled:cursor-not-allowed",
+                                singlePresetPreview
+                                    ? "bg-black/55 opacity-0 hover:opacity-100 focus-visible:opacity-100"
+                                    : "opacity-0",
+                            )}
+                        >
+                            <UploadIcon className="size-6" aria-hidden />
+                            <span>
+                                {isCompressing
+                                    ? labels.compressing
+                                    : labels.replaceImage}
+                            </span>
+                        </button>
+                    </ImagePresetFrame>
                 ) : (
                     <Button
                         type="button"
@@ -457,28 +456,25 @@ function DropzonePreviewItem({
                     fallback={
                         <FileTile name={file.name} className="size-full" />
                     }
-                    overlay={
-                        <>
-                            <button
-                                type="button"
-                                onClick={onPreview}
-                                aria-label={previewLabel(file.name)}
-                                className="absolute inset-0 focus-visible:outline-none"
-                            />
-                            <Button
-                                type="button"
-                                size="icon-xs"
-                                variant="secondary"
-                                onClick={onRemove}
-                                disabled={disabled}
-                                aria-label={removeLabel}
-                                className="absolute top-1 right-1"
-                            >
-                                <XIcon />
-                            </Button>
-                        </>
-                    }
-                />
+                >
+                    <button
+                        type="button"
+                        onClick={onPreview}
+                        aria-label={previewLabel(file.name)}
+                        className="absolute inset-0 focus-visible:outline-none"
+                    />
+                    <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="secondary"
+                        onClick={onRemove}
+                        disabled={disabled}
+                        aria-label={removeLabel}
+                        className="absolute top-1 right-1"
+                    >
+                        <XIcon />
+                    </Button>
+                </ImagePresetFrame>
                 <span className="truncate text-xs text-muted-foreground">
                     {formatSize(file.size)}
                     {type ? ` · ${type}` : ""}

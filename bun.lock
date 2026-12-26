@@ -210,6 +210,17 @@
         "typescript": "catalog:",
       },
     },
+    "packages/oxlint-plugin": {
+      "name": "@photon/oxlint-plugin",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@photon/tsconfig": "workspace:*",
+        "@types/node": "catalog:",
+        "oxlint": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:testing",
+      },
+    },
     "packages/sdk": {
       "name": "@tihlde/sdk",
       "version": "0.0.5",
@@ -911,6 +922,8 @@
     "@photon/docker": ["@photon/docker@workspace:infra/docker"],
 
     "@photon/email": ["@photon/email@workspace:packages/email"],
+
+    "@photon/oxlint-plugin": ["@photon/oxlint-plugin@workspace:packages/oxlint-plugin"],
 
     "@photon/tsconfig": ["@photon/tsconfig@workspace:packages/tsconfig"],
 

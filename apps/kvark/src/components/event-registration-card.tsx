@@ -9,18 +9,16 @@ import {
     AlertCircle,
     Ban,
     CalendarCheck,
-    CalendarClock,
     CheckCircle2,
     CreditCard,
     Hourglass,
     Lock,
-    QrCode,
     Tag,
     Ticket,
     Users,
     type LucideIcon,
 } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { createContext, Fragment, use, type ReactNode } from "react";
 
 import type {
     EventDeadline,
@@ -28,7 +26,7 @@ import type {
     EventRegistrationState,
 } from "#/lib/event";
 
-type EventRegistrationCardProps = {
+type EventRegistrationCardState = {
     registrationState: EventRegistrationState;
     registrationOpensAt?: EventDeadline;
     registrationOpensInLabel?: string;
@@ -58,21 +56,11 @@ type EventRegistrationCardProps = {
     capacity: number | null;
     registeredCount: number;
     waitlistCount: number;
-    isAdmin: boolean;
     price: EventPrice;
     onRegister?: () => void;
     onUnregister?: () => void;
     onJoinWaitlist?: () => void;
-    onNotify?: () => void;
     onPay?: () => void;
-    qrSlot?: ReactNode;
-    headerSlot?: ReactNode;
-    /**
-     * Vises når medlemmet har fått plassen sin — brukt til å be dem oppgi
-     * allergier. Settes bare av forelderen når det faktisk er noe å be om, så
-     * kortet trenger ikke vite noe om hverken sesjon eller innstillinger.
-     */
-    postJoinSlot?: ReactNode;
     /**
      * Lenka til Facebook-gruppa for billettsalg. Settes bare når medlemmet har
      * betalt for plassen sin og arrangementet er fullt — da finnes det noen
@@ -87,19 +75,17 @@ type EventRegistrationCardProps = {
     ticketPurchaseUrl?: string;
     /**
      * Satt når medlemmet ikke har godkjent arrangementsreglene. Da vises
-     * `eventRulesSlot` i stedet for påmeldingsknappen — også før påmeldingen
-     * åpner, som er hele poenget: de skal oppdage det i god tid.
+     * `EventRegistrationCardEventRules` i stedet for påmeldingsknappen — også
+     * før påmeldingen åpner, som er hele poenget: de skal oppdage det i god tid.
      */
     requiresEventRulesConsent?: boolean;
-    eventRulesSlot?: ReactNode;
     /**
      * Satt når medlemmet skylder svar på en evaluering. API-et avviser
-     * påmeldingen deres uansett, så `evaluationSlot` erstatter knappen på
-     * samme måte som arrangementsreglene gjør — med lenka til skjemaet, som
-     * er det eneste som løser opp.
+     * påmeldingen deres uansett, så `EventRegistrationCardEvaluations`
+     * erstatter knappen på samme måte som arrangementsreglene gjør — med lenka
+     * til skjemaet, som er det eneste som løser opp.
      */
     hasUnansweredEvaluations?: boolean;
-    evaluationSlot?: ReactNode;
     notEligibleReason?: string;
     waitlistPosition?: number;
     /** Satt mens en på-/avmelding er underveis, så knappen ikke kan dobbeltklikkes. */
@@ -118,89 +104,160 @@ type EventRegistrationCardProps = {
     actionErrorTitle?: string;
 };
 
-export function EventRegistrationCard(props: EventRegistrationCardProps) {
-    const timeline = buildTimeline(props);
-    // Bare tilstandene der medlemmet ellers kunne ha meldt seg på — å be noen
-    // godkjenne reglene på et arrangement som er stengt hjelper ingen.
-    const blockedByEventRules =
-        props.requiresEventRulesConsent === true &&
-        (props.registrationState === "open" ||
-            props.registrationState === "not-open" ||
-            props.registrationState === "full");
-    const blockedByEvaluations =
-        props.hasUnansweredEvaluations === true &&
-        (props.registrationState === "open" ||
-            props.registrationState === "not-open" ||
-            props.registrationState === "full");
-    const state = getStateRendering(
-        props,
-        blockedByEventRules || blockedByEvaluations,
+const EventRegistrationCardContext =
+    createContext<EventRegistrationCardState | null>(null);
+
+function useRegistrationCard(): EventRegistrationCardState {
+    const state = use(EventRegistrationCardContext);
+    if (!state) {
+        throw new Error("Must be used inside <EventRegistrationCard>");
+    }
+    return state;
+}
+
+// Bare tilstandene der medlemmet ellers kunne ha meldt seg på — å be noen
+// godkjenne reglene på et arrangement som er stengt hjelper ingen.
+function couldRegister({ registrationState }: EventRegistrationCardState) {
+    return (
+        registrationState === "open" ||
+        registrationState === "not-open" ||
+        registrationState === "full"
     );
-    // Uten påmelding er både tidslinjen og «0/∞ påmeldte» bare støy.
-    const showRegistrationDetails = props.registrationState !== "no-signup";
+}
+
+function isBlockedByEventRules(state: EventRegistrationCardState): boolean {
+    return state.requiresEventRulesConsent === true && couldRegister(state);
+}
+
+function isBlockedByEvaluations(state: EventRegistrationCardState): boolean {
+    return state.hasUnansweredEvaluations === true && couldRegister(state);
+}
+
+type EventRegistrationCardPartProps = {
+    children: ReactNode;
+};
+
+export function EventRegistrationCard({
+    children,
+    ...state
+}: EventRegistrationCardState & EventRegistrationCardPartProps) {
+    return (
+        <EventRegistrationCardContext value={state}>
+            <Card>{children}</Card>
+        </EventRegistrationCardContext>
+    );
+}
+
+export function EventRegistrationCardHeader({
+    children,
+}: Partial<EventRegistrationCardPartProps>) {
+    const { price } = useRegistrationCard();
 
     return (
-        <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-                <CardTitle>Påmelding</CardTitle>
-                <div className="flex items-center gap-2">
-                    {props.price.kind === "paid" ? (
-                        <Badge variant="secondary">
-                            <Tag />
-                            {props.price.label}
-                        </Badge>
+        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+            <CardTitle>Påmelding</CardTitle>
+            <div className="flex items-center gap-2">
+                {price.kind === "paid" ? (
+                    <Badge variant="secondary">
+                        <Tag />
+                        {price.label}
+                    </Badge>
+                ) : null}
+                {children}
+            </div>
+        </CardHeader>
+    );
+}
+
+export function EventRegistrationCardContent({
+    children,
+}: EventRegistrationCardPartProps) {
+    return (
+        <CardContent className="flex flex-col gap-4">{children}</CardContent>
+    );
+}
+
+export function EventRegistrationCardStatus() {
+    const state = useRegistrationCard();
+    const timeline = buildTimeline(state);
+    const { icon, message, secondary } = getStateRendering(state);
+    // Uten påmelding er både tidslinjen og «0/∞ påmeldte» bare støy.
+    const showRegistrationDetails = state.registrationState !== "no-signup";
+
+    return (
+        <>
+            {showRegistrationDetails && timeline.length >= 2 ? (
+                <RegistrationTimeline points={timeline} />
+            ) : null}
+            {showRegistrationDetails ? <RegistrationStats {...state} /> : null}
+            {message ? (
+                <InfoRow icon={icon}>
+                    <span>{message}</span>
+                    {secondary ? (
+                        <span className="text-sm text-muted-foreground">
+                            {secondary}
+                        </span>
                     ) : null}
-                    {props.headerSlot}
-                </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-                {showRegistrationDetails && timeline.length >= 2 ? (
-                    <RegistrationTimeline points={timeline} />
-                ) : null}
-                {showRegistrationDetails ? (
-                    <RegistrationStats {...props} />
-                ) : null}
-                {state.message ? (
-                    <InfoRow icon={state.icon}>
-                        <span>{state.message}</span>
-                        {state.secondary ? (
-                            <span className="text-sm text-muted-foreground">
-                                {state.secondary}
-                            </span>
-                        ) : null}
-                    </InfoRow>
-                ) : null}
-                {blockedByEventRules ? props.eventRulesSlot : null}
-                {blockedByEvaluations ? props.evaluationSlot : null}
-                {state.actions}
-                {props.ticketPurchaseUrl ? (
-                    <Button
-                        variant="outline"
-                        className="w-full"
-                        render={
-                            <a
-                                href={props.ticketPurchaseUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                            />
-                        }
-                    >
-                        <Ticket />
-                        Sjekk om noen selger billett
-                    </Button>
-                ) : null}
-                {props.actionError ? (
-                    <Alert variant="destructive">
-                        <AlertCircle className="size-4" />
-                        <AlertTitle>
-                            {props.actionErrorTitle ??
-                                "Påmeldingen gikk ikke gjennom"}
-                        </AlertTitle>
-                        <AlertDescription>{props.actionError}</AlertDescription>
-                    </Alert>
-                ) : null}
-            </CardContent>
-        </Card>
+                </InfoRow>
+            ) : null}
+        </>
+    );
+}
+
+export function EventRegistrationCardEventRules({
+    children,
+}: EventRegistrationCardPartProps) {
+    return isBlockedByEventRules(useRegistrationCard()) ? children : null;
+}
+
+export function EventRegistrationCardEvaluations({
+    children,
+}: EventRegistrationCardPartProps) {
+    return isBlockedByEvaluations(useRegistrationCard()) ? children : null;
+}
+
+/** Vises bare når medlemmet har fått plassen sin. */
+export function EventRegistrationCardJoined({
+    children,
+}: EventRegistrationCardPartProps) {
+    return useRegistrationCard().registrationState === "joined"
+        ? children
+        : null;
+}
+
+export function EventRegistrationCardActions() {
+    const state = useRegistrationCard();
+
+    return (
+        <>
+            {getStateRendering(state).actions}
+            {state.ticketPurchaseUrl ? (
+                <Button
+                    variant="outline"
+                    className="w-full"
+                    render={
+                        <a
+                            href={state.ticketPurchaseUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                        />
+                    }
+                >
+                    <Ticket />
+                    Sjekk om noen selger billett
+                </Button>
+            ) : null}
+            {state.actionError ? (
+                <Alert variant="destructive">
+                    <AlertCircle className="size-4" />
+                    <AlertTitle>
+                        {state.actionErrorTitle ??
+                            "Påmeldingen gikk ikke gjennom"}
+                    </AlertTitle>
+                    <AlertDescription>{state.actionError}</AlertDescription>
+                </Alert>
+            ) : null}
+        </>
     );
 }
 
@@ -211,12 +268,11 @@ type StateRendering = {
     actions?: ReactNode;
 };
 
-function getStateRendering(
-    props: EventRegistrationCardProps,
-    /** Noe medlemmet må gjøre først står i veien — reglene eller en evaluering. */
-    blocked: boolean,
-): StateRendering {
+function getStateRendering(props: EventRegistrationCardState): StateRendering {
     const state = props.registrationState;
+    // Noe medlemmet må gjøre først står i veien — reglene eller en evaluering.
+    const blocked =
+        isBlockedByEventRules(props) || isBlockedByEvaluations(props);
 
     switch (state) {
         case "no-signup":
@@ -237,18 +293,6 @@ function getStateRendering(
             return {
                 icon: AlertCircle,
                 message: `Påmelding åpner om ${props.registrationOpensInLabel ?? "en stund"}`,
-                // Varslingen finnes ikke ennå, så knappen vises kun når noen
-                // faktisk har koblet på en handler.
-                actions: props.onNotify ? (
-                    <Button
-                        variant="outline"
-                        className="w-full"
-                        onClick={props.onNotify}
-                    >
-                        <CalendarClock />
-                        Varsle meg
-                    </Button>
-                ) : null,
             };
 
         case "joined":
@@ -260,13 +304,6 @@ function getStateRendering(
                     : null,
                 actions: (
                     <>
-                        {props.postJoinSlot}
-                        {props.qrSlot ?? (
-                            <Button className="w-full">
-                                <QrCode />
-                                Påmeldingsbevis
-                            </Button>
-                        )}
                         {props.ticketResaleUrl ? (
                             <Button
                                 variant="outline"
@@ -422,7 +459,7 @@ function getStateRendering(
  * medlemmet trenger å vite. Klokkeslettet blir stående ved siden av, så
  * fristen er til å planlegge etter når det er lenge igjen.
  */
-function paymentDeadlineText(props: EventRegistrationCardProps): string | null {
+function paymentDeadlineText(props: EventRegistrationCardState): string | null {
     if (!props.paymentDeadline) return null;
     // Nedtellingen kan ha passert fristen før serveren har rukket å gi plassen
     // videre. Da er «betal innen 0 sekunder» feil — plassen er ute av
@@ -442,7 +479,7 @@ type TimelinePoint = {
     time: string;
 };
 
-function buildTimeline(props: EventRegistrationCardProps): TimelinePoint[] {
+function buildTimeline(props: EventRegistrationCardState): TimelinePoint[] {
     const points: TimelinePoint[] = [];
     if (props.registrationOpensAt) {
         points.push({
@@ -506,7 +543,7 @@ function RegistrationStats({
     capacity,
     registeredCount,
     waitlistCount,
-}: EventRegistrationCardProps) {
+}: EventRegistrationCardState) {
     const capacityLabel = capacity === null ? "∞" : String(capacity);
     const progress =
         capacity === null || capacity === 0
