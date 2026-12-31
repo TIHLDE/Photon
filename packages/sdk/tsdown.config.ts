@@ -8,10 +8,6 @@ export default defineConfig({
     dts: {
         enabled: true,
     },
-    exports: {
-        all: true,
-        devExports: true,
-    },
     plugins: [
         {
             name: "codegen-plugin",
