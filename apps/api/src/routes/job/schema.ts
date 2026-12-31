@@ -1,6 +1,6 @@
 import { schema } from "@photon/db";
 import z from "zod";
-import { Schema } from "~/lib/openapi";
+import { Schema, UpdateSchema } from "~/lib/openapi";
 import {
     PaginationSchema,
     PagniationResponseSchema,
@@ -104,7 +104,7 @@ export const createJobSchema = Schema(
         ),
 );
 
-export const updateJobSchema = Schema(
+export const updateJobSchema = UpdateSchema(
     "UpdateJob",
     z
         .object({

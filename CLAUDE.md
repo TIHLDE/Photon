@@ -53,7 +53,7 @@ Photon/
 
 ### Core
 
-- **Hono v4** - Web framework
+- **Hono v5** - Web framework
 - **PostgreSQL 17** - Database
 - **Drizzle ORM** - Type-safe database toolkit
 - **Redis 7.4** - Cache and message queue

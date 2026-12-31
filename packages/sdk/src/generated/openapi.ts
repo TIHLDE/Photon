@@ -5995,7 +5995,7 @@ export interface components {
             name: string;
         };
         InstituteList: components["schemas"]["Institute"][];
-        SignaturePlacement: {
+        SignaturePlacementOutput: {
             page: number;
             xPct: number;
             yPct: number;
@@ -6009,8 +6009,8 @@ export interface components {
             version: string;
             fileKey: string;
             isActive: boolean;
-            signaturePlacement: components["schemas"]["SignaturePlacement"] | null;
-            namePlacement: components["schemas"]["SignaturePlacement"] | null;
+            signaturePlacement: components["schemas"]["SignaturePlacementOutput"] | null;
+            namePlacement: components["schemas"]["SignaturePlacementOutput"] | null;
             createdAt: string;
             updatedAt: string;
             /** @description Direct URL to stream the PDF */
@@ -6040,12 +6040,19 @@ export interface components {
             version: string;
             fileKey: string;
             isActive: boolean;
-            signaturePlacement: components["schemas"]["SignaturePlacement"] | null;
-            namePlacement: components["schemas"]["SignaturePlacement"] | null;
+            signaturePlacement: components["schemas"]["SignaturePlacementOutput"] | null;
+            namePlacement: components["schemas"]["SignaturePlacementOutput"] | null;
             createdAt: string;
             updatedAt: string;
         };
         ContractList: components["schemas"]["Contract"][];
+        SignaturePlacement: {
+            page: number;
+            xPct: number;
+            yPct: number;
+            wPct: number;
+            hPct: number;
+        };
         CreateContract: {
             /** @description Contract title */
             title: string;
@@ -6795,9 +6802,7 @@ export interface components {
         };
     };
     responses: never;
-    parameters: {
-        ListApplicationsQuery: "expense" | "support" | "sports_support" | "hs_case" | "company_contact";
-    };
+    parameters: never;
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -6884,6 +6889,20 @@ export interface operations {
                     "application/json": components["schemas"]["CreateApiKeyResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -6923,6 +6942,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiKey"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -6971,6 +7004,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeleteApiKeyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -7025,6 +7072,20 @@ export interface operations {
                     "application/json": components["schemas"]["ApiKey"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -7071,6 +7132,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CreateApiKeyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -7122,6 +7197,20 @@ export interface operations {
                     "application/json": components["schemas"]["ValidateApiKeyResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
         };
     };
     getApplicationOptions: {
@@ -7142,7 +7231,11 @@ export interface operations {
                     "application/json": components["schemas"]["ApplicationOptions"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7165,7 +7258,10 @@ export interface operations {
     listMyApplications: {
         parameters: {
             query?: {
-                type?: components["parameters"]["ListApplicationsQuery"];
+                type?: "expense" | "support" | "sports_support" | "hs_case" | "company_contact";
+                status?: "new" | "in_progress" | "approved" | "rejected";
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -7182,7 +7278,25 @@ export interface operations {
                     "application/json": components["schemas"]["ApplicationList"];
                 };
             };
-            /** @description Authentication required */
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7231,7 +7345,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7280,7 +7398,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7329,7 +7451,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7378,7 +7504,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7401,7 +7531,10 @@ export interface operations {
     listApplications: {
         parameters: {
             query?: {
-                type?: components["parameters"]["ListApplicationsQuery"];
+                type?: "expense" | "support" | "sports_support" | "hs_case" | "company_contact";
+                status?: "new" | "in_progress" | "approved" | "rejected";
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -7418,7 +7551,25 @@ export interface operations {
                     "application/json": components["schemas"]["ApplicationList"];
                 };
             };
-            /** @description Authentication required */
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7427,7 +7578,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7456,7 +7611,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7502,7 +7661,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7549,7 +7712,11 @@ export interface operations {
                     "application/json": components["schemas"]["RegenerateApplicationPdfResponse"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7558,7 +7725,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7600,7 +7771,25 @@ export interface operations {
                     "application/json": components["schemas"]["ApplicationDetail"];
                 };
             };
-            /** @description Authentication required */
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7609,7 +7798,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7647,7 +7840,11 @@ export interface operations {
                     "application/json": components["schemas"]["ApplicationDetail"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7699,7 +7896,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7766,7 +7967,11 @@ export interface operations {
                     "application/json": components["schemas"]["AssetMetadata"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7874,7 +8079,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7907,6 +8116,20 @@ export interface operations {
                     "application/json": components["schemas"]["Banner"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -7916,7 +8139,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7956,7 +8183,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7998,6 +8229,20 @@ export interface operations {
                     "application/json": components["schemas"]["Banner"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -8007,7 +8252,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8166,6 +8415,20 @@ export interface operations {
                     "application/json": components["schemas"]["SendEmailResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Unauthorized - Missing or invalid Authorization header */
             401: {
                 headers: {
@@ -8212,6 +8475,20 @@ export interface operations {
                     "application/json": components["schemas"]["StrikesByUserList"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -8221,7 +8498,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires events:strikes:view or events:manage
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8257,6 +8538,20 @@ export interface operations {
                     "application/json": components["schemas"]["StrikeList"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -8266,7 +8561,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires events:strikes:view or events:manage permission, unless reading your own strikes
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8299,6 +8598,20 @@ export interface operations {
                     "application/json": components["schemas"]["Strike"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -8308,7 +8621,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires events:strikes:create, or the right to arrange the event
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8354,6 +8671,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyEventHistory"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -8443,7 +8774,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires events:strikes:delete, or the right to arrange the event
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8512,6 +8847,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateFavoriteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -8618,6 +8967,20 @@ export interface operations {
                     "application/json": components["schemas"]["EventList"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
         };
     };
     createEvent: {
@@ -8642,6 +9005,20 @@ export interface operations {
                     "application/json": components["schemas"]["CreateEventResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -8651,7 +9028,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Missing events:create for the organizing group (or globally)
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8671,7 +9052,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateEventSchema"];
             };
@@ -8686,6 +9067,20 @@ export interface operations {
                     "application/json": components["schemas"]["UpdateEventResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -8695,7 +9090,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - You must be the event creator or have events:update/events:manage permission
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8764,7 +9163,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - You must be the event creator or have events:delete permission
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8823,7 +9226,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized - Authentication required
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8832,7 +9239,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Filtering by status requires event admin permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8852,7 +9263,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["CreateEventRegistrationBody"];
             };
@@ -8867,6 +9278,20 @@ export interface operations {
                     "application/json": components["schemas"]["EventRegistration"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -8876,7 +9301,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - User may not register for events at all, has not accepted the event rules, owes an answer to an evaluation, or the event only allows members covered by a priority pool or members of a specific institute to register
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8956,7 +9385,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["CreateEventRegistrationBody"];
             };
@@ -8971,6 +9400,20 @@ export interface operations {
                     "application/json": components["schemas"]["EventRegistration"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -8980,7 +9423,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires events:update or events:manage permission
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9030,6 +9477,20 @@ export interface operations {
                     "application/json": components["schemas"]["Attendance"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -9039,7 +9500,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires events:update or events:manage permission
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9084,7 +9549,11 @@ export interface operations {
                     "application/json": components["schemas"]["EventAllergies"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized - Authentication required
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9093,7 +9562,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires event admin permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9124,7 +9597,11 @@ export interface operations {
                     "application/json": components["schemas"]["EventMessageList"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized - Authentication required
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9133,7 +9610,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires events:update or events:manage for the arranging group, or being the event's creator
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9182,7 +9663,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized - Authentication required
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9191,7 +9676,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires events:update or events:manage for the arranging group, or being the event's creator
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9238,7 +9727,25 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
+            /**
+             * @description Unauthorized - Authentication required
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9247,7 +9754,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires events:update or events:manage for the arranging group, or being the event's creator
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9404,6 +9915,20 @@ export interface operations {
                     "application/json": components["schemas"]["EventPaymentList"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -9413,7 +9938,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires permission to view the event's payments
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9461,7 +9990,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires events:payments:refund, globally or for the arranging group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9612,7 +10145,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Cant create form for specified event
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9651,6 +10188,20 @@ export interface operations {
                     "application/json": components["schemas"]["EventFormDetail"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -9660,7 +10211,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Evaluation forms require attendance
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9702,6 +10257,20 @@ export interface operations {
                     "application/json": components["schemas"]["EventReaction"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -9711,7 +10280,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Reactions not allowed on this event
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9747,6 +10320,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeleteEventReactionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -9803,6 +10390,20 @@ export interface operations {
                     "application/json": components["schemas"]["FeedbackList"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -9845,6 +10446,20 @@ export interface operations {
                     "application/json": components["schemas"]["FeedbackItem"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -9884,6 +10499,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedbackItem"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -9934,6 +10563,20 @@ export interface operations {
                     "application/json": components["schemas"]["FeedbackMessageResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -9943,7 +10586,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9978,7 +10625,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateFeedback"];
             };
@@ -9993,6 +10640,20 @@ export interface operations {
                     "application/json": components["schemas"]["FeedbackItem"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -10002,7 +10663,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10050,6 +10715,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedbackVoteCounts"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -10100,6 +10779,20 @@ export interface operations {
                     "application/json": components["schemas"]["FeedbackVoteCounts"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -10146,6 +10839,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedbackCommentList"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -10200,6 +10907,20 @@ export interface operations {
                     "application/json": components["schemas"]["FeedbackComment"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -10209,7 +10930,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10250,6 +10975,20 @@ export interface operations {
                     "application/json": components["schemas"]["FeedbackMessageResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -10259,7 +10998,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10335,6 +11078,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FormResponse"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -10433,7 +11190,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10460,7 +11221,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateForm"];
             };
@@ -10475,6 +11236,20 @@ export interface operations {
                     "application/json": components["schemas"]["UpdateFormResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -10484,7 +11259,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10531,7 +11310,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10578,7 +11361,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10620,6 +11407,20 @@ export interface operations {
                     "application/json": components["schemas"]["CreateSubmissionResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -10629,7 +11430,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Cannot submit to this form
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10683,7 +11488,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10730,7 +11539,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10768,7 +11581,11 @@ export interface operations {
                     "application/json": components["schemas"]["SubmissionList"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized - Authentication required
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10825,7 +11642,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10868,6 +11689,20 @@ export interface operations {
                     "application/json": components["schemas"]["DeleteSubmissionResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -10877,7 +11712,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10920,7 +11759,25 @@ export interface operations {
                     "application/json": components["schemas"]["GalleryList"];
                 };
             };
-            /** @description Authentication required */
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
+            /**
+             * @description Unauthorized - Authentication required
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10962,6 +11819,20 @@ export interface operations {
                     "application/json": components["schemas"]["Gallery"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -10971,7 +11842,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11007,7 +11882,25 @@ export interface operations {
                     "application/json": components["schemas"]["GalleryPictureList"];
                 };
             };
-            /** @description Authentication required */
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
+            /**
+             * @description Unauthorized - Authentication required
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11058,6 +11951,20 @@ export interface operations {
                     "application/json": components["schemas"]["CreateGalleryPicturesResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -11067,7 +11974,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11115,7 +12026,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11158,6 +12073,20 @@ export interface operations {
                     "application/json": components["schemas"]["GalleryPicture"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -11167,7 +12096,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11205,7 +12138,11 @@ export interface operations {
                     "application/json": components["schemas"]["Gallery"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized - Authentication required
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11261,7 +12198,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11303,6 +12244,20 @@ export interface operations {
                     "application/json": components["schemas"]["Gallery"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -11312,7 +12267,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11350,6 +12309,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationDeviceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -11392,6 +12365,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationDeviceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -11437,6 +12424,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationList"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -11568,6 +12569,20 @@ export interface operations {
                     "application/json": components["schemas"]["MarkReadResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -11618,6 +12633,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GroupList"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
         };
@@ -11783,7 +12812,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not a group leader or missing groups:manage permission
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11830,7 +12863,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Missing groups:manage permission
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11921,7 +12958,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not a group leader or missing groups:delete permission
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11948,7 +12989,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateGroup"];
             };
@@ -11979,7 +13020,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not a group leader or missing groups:update/groups:manage, or changing the type without a global groups:update/groups:manage
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12026,6 +13071,20 @@ export interface operations {
                     "application/json": components["schemas"]["FineList"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -12035,7 +13094,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Never belonged to this group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12093,7 +13156,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to create fines for this group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12134,6 +13201,20 @@ export interface operations {
                     "application/json": components["schemas"]["FineStatistics"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -12143,7 +13224,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to view fines for this group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12188,6 +13273,20 @@ export interface operations {
                     "application/json": components["schemas"]["FineUserList"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -12197,7 +13296,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to view fines for this group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12255,7 +13358,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to settle this group's fines
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12298,6 +13405,20 @@ export interface operations {
                     "application/json": components["schemas"]["BatchUpdateFinesResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -12307,7 +13428,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to settle this group's fines
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12383,7 +13508,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to view this fine
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12429,7 +13558,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to delete this fine
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12457,7 +13590,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateFine"];
             };
@@ -12488,7 +13621,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to update this fine
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12535,7 +13672,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to view laws for this group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12577,6 +13718,20 @@ export interface operations {
                     "application/json": components["schemas"]["Law"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -12586,7 +13741,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to manage laws for this group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12632,7 +13791,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to manage laws for this group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12675,6 +13838,20 @@ export interface operations {
                     "application/json": components["schemas"]["Law"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -12684,7 +13861,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to manage laws for this group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12901,6 +14082,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateMemberRoleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -13251,7 +14446,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - The group is private and you are not a member
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13309,7 +14508,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to create positions, or tried to grant permissions the creator does not hold
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13357,7 +14560,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to delete this position
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13416,7 +14623,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to update this position
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13475,7 +14686,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to assign this position
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13524,7 +14739,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to manage this position
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13571,7 +14790,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to manage this group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13629,7 +14852,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized (the group's own leader may not edit this), or granting permissions you lack
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13676,7 +14903,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized to manage this group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13734,7 +14965,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Not authorized, or granting permissions you lack
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13781,7 +15016,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - The group is private and you are not a member
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13823,6 +15062,20 @@ export interface operations {
                     "application/json": components["schemas"]["CreateGroupFormResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -13832,7 +15085,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13888,7 +15145,11 @@ export interface operations {
                     "application/json": components["schemas"]["ActiveContract"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13933,7 +15194,11 @@ export interface operations {
                     "application/json": components["schemas"]["SignatureStatus"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13982,7 +15247,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14039,7 +15308,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14084,7 +15357,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14093,7 +15370,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14129,7 +15410,11 @@ export interface operations {
                     "application/json": components["schemas"]["ContractList"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14138,7 +15423,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14178,7 +15467,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14187,7 +15480,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14218,7 +15515,11 @@ export interface operations {
                     "application/json": components["schemas"]["ActivateContractResponse"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14227,7 +15528,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14265,7 +15570,11 @@ export interface operations {
                     "application/json": components["schemas"]["GroupSignatureList"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14274,7 +15583,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14313,7 +15626,11 @@ export interface operations {
                     "application/json": components["schemas"]["RevokeSignatureResponse"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14322,7 +15639,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14365,6 +15686,20 @@ export interface operations {
                     "application/json": components["schemas"]["NewsList"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Forbidden - Insufficient permissions */
             403: {
                 headers: {
@@ -14394,6 +15729,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewsArticle"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -14466,6 +15815,20 @@ export interface operations {
                     "application/json": components["schemas"]["DeleteNewsResponse"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -14475,7 +15838,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14518,6 +15885,20 @@ export interface operations {
                     "application/json": components["schemas"]["NewsArticle"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -14527,7 +15908,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14570,6 +15955,20 @@ export interface operations {
                     "application/json": components["schemas"]["NewsReaction"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -14579,7 +15978,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Reactions not allowed on this news article
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14616,6 +16019,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeleteNewsReactionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
             /** @description Authentication required */
@@ -14694,7 +16111,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14703,7 +16124,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14741,7 +16166,11 @@ export interface operations {
                     "application/json": components["schemas"]["DeleteToddelResponse"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14750,7 +16179,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14799,7 +16232,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14808,7 +16245,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14853,7 +16294,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires roles:view
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14902,7 +16347,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires roles:create, or tried to grant unheld permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14942,7 +16391,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient hierarchy
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15000,7 +16453,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient hierarchy or unheld permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15042,6 +16499,20 @@ export interface operations {
                     "application/json": components["schemas"]["RoleMessage"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -15051,7 +16522,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient hierarchy
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15099,7 +16574,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient hierarchy
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15148,6 +16627,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobList"];
+                };
+            };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
                 };
             };
         };
@@ -15259,7 +16752,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15301,6 +16798,20 @@ export interface operations {
                     "application/json": components["schemas"]["JobDetail"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -15310,7 +16821,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Insufficient permissions
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15346,7 +16861,11 @@ export interface operations {
                     "application/json": components["schemas"]["CalendarSubscription"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15375,7 +16894,11 @@ export interface operations {
                     "application/json": components["schemas"]["CalendarSubscription"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15469,7 +16992,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateUserSettingsInput"];
             };
@@ -15520,7 +17043,11 @@ export interface operations {
                     "application/json": components["schemas"]["UnansweredEvaluations"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15561,6 +17088,20 @@ export interface operations {
                     "application/json": components["schemas"]["AllergyList"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
         };
     };
     registerUser: {
@@ -15592,7 +17133,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15640,6 +17185,20 @@ export interface operations {
                     "application/json": components["schemas"]["UserSearchResult"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -15649,7 +17208,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires users:view or roles:assign, or the right to manage the given group
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15691,6 +17254,20 @@ export interface operations {
                     "application/json": components["schemas"]["UserList"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -15700,7 +17277,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires users:view
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15735,6 +17316,20 @@ export interface operations {
                     "application/json": components["schemas"]["UpdateStudyYear"];
                 };
             };
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
             /** @description Authentication required */
             401: {
                 headers: {
@@ -15744,7 +17339,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires users:manage
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15793,7 +17392,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15802,7 +17405,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires users:manage
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15840,7 +17447,11 @@ export interface operations {
                     "application/json": components["schemas"]["UserAllergies"];
                 };
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15849,7 +17460,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires users:manage
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15898,7 +17513,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15907,7 +17526,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires users:manage
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15956,7 +17579,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15965,7 +17592,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires users:manage
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16007,7 +17638,25 @@ export interface operations {
                     "application/json": components["schemas"]["UpdateUserBaselineRole"];
                 };
             };
-            /** @description Authentication required */
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16016,7 +17665,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires users:manage
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16043,7 +17696,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["ApproveUserInput"];
             };
@@ -16065,7 +17718,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16074,7 +17731,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires users:manage
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16164,7 +17825,11 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Authentication required */
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16173,7 +17838,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires users:delete
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16215,7 +17884,25 @@ export interface operations {
                     "application/json": components["schemas"]["UpdateUserEmail"];
                 };
             };
-            /** @description Authentication required */
+            /** @description Validation Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: false;
+                        error: unknown[];
+                        data: unknown;
+                    };
+                };
+            };
+            /**
+             * @description Unauthorized
+             *
+             *     Authentication required
+             */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16224,7 +17911,11 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPAppException"];
                 };
             };
-            /** @description Kontoen din venter på godkjenning fra en administrator. */
+            /**
+             * @description Forbidden - Requires root
+             *
+             *     Kontoen din venter på godkjenning fra en administrator.
+             */
             403: {
                 headers: {
                     [name: string]: unknown;

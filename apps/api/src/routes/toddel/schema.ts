@@ -1,5 +1,5 @@
 import z from "zod";
-import { Schema } from "~/lib/openapi";
+import { Schema, UpdateSchema } from "~/lib/openapi";
 
 export const toddelIssueSchema = Schema(
     "ToddelIssue",
@@ -56,7 +56,7 @@ export const createToddelSchema = Schema(
     }),
 );
 
-export const updateToddelSchema = Schema(
+export const updateToddelSchema = UpdateSchema(
     "UpdateToddel",
     z
         .object(issueFields)

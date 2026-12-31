@@ -1,5 +1,5 @@
 import z from "zod";
-import { Schema } from "~/lib/openapi";
+import { Schema, UpdateSchema } from "~/lib/openapi";
 import { PagniationResponseSchema } from "~/middleware/pagination";
 
 // ===== INPUT SCHEMAS =====
@@ -32,7 +32,7 @@ export const createGallerySchema = Schema(
     }),
 );
 
-export const updateGallerySchema = Schema(
+export const updateGallerySchema = UpdateSchema(
     "UpdateGallery",
     z.object({
         title: z.string().min(1).max(100).optional(),
@@ -73,7 +73,7 @@ export const createGalleryPicturesSchema = Schema(
     }),
 );
 
-export const updateGalleryPictureSchema = Schema(
+export const updateGalleryPictureSchema = UpdateSchema(
     "UpdateGalleryPicture",
     z.object({
         imageAlt: z.string().max(200).optional().nullable(),

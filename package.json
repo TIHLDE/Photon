@@ -26,8 +26,8 @@
             "backend": {
                 "pg": "^8.23.1",
                 "@types/pg": "^8.23.1",
-                "bullmq": "^5.70.1",
-                "hono": "^4.13.17",
+                "bullmq": "^6.9.3",
+                "hono": "^5.0.6",
                 "@dotenvx/dotenvx": "^2.38.2",
                 "drizzle-orm": "1.0.0-rc.5",
                 "drizzle-seed": "1.0.0-rc.5",

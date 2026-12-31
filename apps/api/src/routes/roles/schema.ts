@@ -1,6 +1,6 @@
 import { PERMISSIONS_SET } from "@photon/auth/rbac";
 import z from "zod";
-import { Schema } from "~/lib/openapi";
+import { Schema, UpdateSchema } from "~/lib/openapi";
 
 // ===== INPUT SCHEMAS =====
 
@@ -29,7 +29,7 @@ export const createRoleSchema = Schema(
     }),
 );
 
-export const updateRoleSchema = Schema(
+export const updateRoleSchema = UpdateSchema(
     "UpdateRole",
     z.object({
         name: z.string().min(1).max(64).optional(),

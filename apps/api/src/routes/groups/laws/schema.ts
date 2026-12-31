@@ -1,5 +1,5 @@
 import z from "zod";
-import { Schema } from "~/lib/openapi";
+import { Schema, UpdateSchema } from "~/lib/openapi";
 
 // ===== INPUT SCHEMAS =====
 
@@ -24,7 +24,7 @@ export const createLawSchema = Schema(
     }),
 );
 
-export const updateLawSchema = Schema(
+export const updateLawSchema = UpdateSchema(
     "UpdateLaw",
     z.object({
         paragraph: z
