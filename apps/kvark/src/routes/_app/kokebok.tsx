@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+    createColumnHelper,
+    createSortedRowModel,
     flexRender,
-    getCoreRowModel,
-    getSortedRowModel,
-    useReactTable,
-    type ColumnDef,
+    rowSortingFeature,
+    sortFn_alphanumeric,
+    tableFeatures,
+    useTable,
+    type CellData,
+    type Column,
     type SortingState,
 } from "@tanstack/react-table";
 import { Badge } from "@tihlde/ui/ui/badge";
@@ -39,7 +43,7 @@ import {
     LinkIcon,
     ShieldCheck,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 
 import { authQueryOptions } from "#/api/auth";
 import { getUserProfileQuery } from "#/api/queries/user";
@@ -99,41 +103,34 @@ type CookbookTreeItem =
 
 const STUDY_IDS = Object.keys(CookbookStudyLabels) as StudyId[];
 
-const columns: ColumnDef<CookbookRow>[] = [
-    {
-        accessorKey: "title",
-        header: ({ column }) => (
-            <SortHeader
-                label="Tittel"
-                isSorted={column.getIsSorted()}
-                onClick={column.getToggleSortingHandler()}
-            />
-        ),
+const features = tableFeatures({
+    rowSortingFeature,
+    sortedRowModel: createSortedRowModel(),
+});
+
+const columnHelper = createColumnHelper<typeof features, CookbookRow>();
+
+const columns = columnHelper.columns([
+    columnHelper.accessor("title", {
+        header: ({ column }) => <SortHeader label="Tittel" column={column} />,
         cell: ({ row }) => (
             <div className="flex items-center gap-2">
                 <ResourceIcon type={row.original.type} />
                 <span>{row.original.title}</span>
             </div>
         ),
-    },
-    {
-        accessorKey: "course",
-        header: ({ column }) => (
-            <SortHeader
-                label="Emne"
-                isSorted={column.getIsSorted()}
-                onClick={column.getToggleSortingHandler()}
-            />
-        ),
+        sortFn: sortFn_alphanumeric,
+    }),
+    columnHelper.accessor("course", {
+        header: ({ column }) => <SortHeader label="Emne" column={column} />,
         cell: ({ row }) => CookbookCourses[row.original.course as CourseId],
-        sortingFn: (rowA, rowB) =>
+        sortFn: (rowA, rowB) =>
             CookbookCourses[rowA.original.course as CourseId].localeCompare(
                 CookbookCourses[rowB.original.course as CourseId],
                 "nb",
             ),
-    },
-    {
-        accessorKey: "creator",
+    }),
+    columnHelper.accessor("creator", {
         header: "Laget av",
         cell: ({ row }) => (
             <div className="flex items-center gap-2">
@@ -143,8 +140,8 @@ const columns: ColumnDef<CookbookRow>[] = [
                 ) : null}
             </div>
         ),
-    },
-];
+    }),
+]);
 
 function CookbookPage() {
     const data = Route.useLoaderData();
@@ -164,13 +161,12 @@ function CookbookPage() {
         [selectedStudy, selectedGrade],
     );
 
-    const table = useReactTable({
+    const table = useTable({
+        features,
         data: entries,
         columns,
         state: { sorting },
         onSortingChange: setSorting,
-        getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
     });
 
     function selectStudy(study: StudyId) {
@@ -265,17 +261,15 @@ function CookbookPage() {
                                                 }
                                             }}
                                         >
-                                            {row
-                                                .getVisibleCells()
-                                                .map((cell) => (
-                                                    <TableCell key={cell.id}>
-                                                        {flexRender(
-                                                            cell.column
-                                                                .columnDef.cell,
-                                                            cell.getContext(),
-                                                        )}
-                                                    </TableCell>
-                                                ))}
+                                            {row.getAllCells().map((cell) => (
+                                                <TableCell key={cell.id}>
+                                                    {flexRender(
+                                                        cell.column.columnDef
+                                                            .cell,
+                                                        cell.getContext(),
+                                                    )}
+                                                </TableCell>
+                                            ))}
                                         </TableRow>
                                     ))
                                 ) : (
@@ -297,19 +291,31 @@ function CookbookPage() {
     );
 }
 
-function SortHeader({
+function SortHeader<TValue extends CellData>({
     label,
-    isSorted,
-    onClick,
+    column,
 }: {
     label: string;
-    isSorted: false | "asc" | "desc";
-    onClick: ((event: unknown) => void) | undefined;
+    column: Column<typeof features, CookbookRow, TValue>;
 }) {
+    function toggleSorting(event: MouseEvent<HTMLButtonElement>) {
+        // Et vanlig klikk på siste sorterte kolonne beholder de andre
+        // sorteringene. Klikk på en tidligere kolonne sorterer på den alene.
+        const sorting = column.table.atoms.sorting.get();
+        const isLastSorted = column.getSortIndex() === sorting.length - 1;
+
+        if (event.shiftKey || isLastSorted) {
+            column.toggleSorting(undefined, true);
+            return;
+        }
+
+        column.toggleSorting(column.getNextSortingOrder() === "desc");
+    }
+
     return (
-        <Button variant="ghost" size="sm" onClick={onClick}>
+        <Button variant="ghost" size="sm" onClick={toggleSorting}>
             {label}
-            <SortIcon isSorted={isSorted} />
+            <SortIcon isSorted={column.getIsSorted()} />
         </Button>
     );
 }
